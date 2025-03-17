@@ -37,3 +37,7 @@ build/
 # Scans directories (and their contents)
 Scans/fracture/
 Scans/confuciusornis/
+
+
+# Ignore the main.cpp source file
+main.cpp
