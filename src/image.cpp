@@ -110,3 +110,66 @@ void Image::HSVtoRGB(float h, float s, float v, unsigned char &r, unsigned char 
     g = static_cast<unsigned char>(std::round((g1 + m) * 255));
     b = static_cast<unsigned char>(std::round((b1 + m) * 255));
 }
+
+Image Image::toHSV() const {
+    if (channels_ < 3) {
+        std::cerr << "Error: Image does not have enough color channels for HSV conversion!" << std::endl;
+        return *this;
+    }
+
+    int imageSize = width_ * height_ * channels_;
+    unsigned char* hsvData = new unsigned char[imageSize];
+
+    for (int i = 0; i < width_ * height_; i++) {
+        int index = i * channels_;
+
+        unsigned char r = data_[index];
+        unsigned char g = data_[index + 1];
+        unsigned char b = data_[index + 2];
+
+        float h, s, v;
+        RGBtoHSV(r, g, b, h, s, v);
+
+        hsvData[index] = static_cast<unsigned char>(h / 360.0f * 255);  // Scale H to [0,255]
+        hsvData[index + 1] = static_cast<unsigned char>(s * 255);       // Scale S to [0,255]
+        hsvData[index + 2] = static_cast<unsigned char>(v * 255);       // Scale V to [0,255]
+
+        if (channels_ == 4) {
+            hsvData[index + 3] = data_[index + 3];  // Preserve alpha
+        }
+    }
+
+    return Image(hsvData, width_, height_, channels_);
+}
+
+
+Image Image::fromHSV() const {
+    if (channels_ < 3) {
+        std::cerr << "Error: Image does not have enough color channels for RGB conversion!" << std::endl;
+        return *this;
+    }
+
+    int imageSize = width_ * height_ * channels_;
+    unsigned char* rgbData = new unsigned char[imageSize];
+
+    for (int i = 0; i < width_ * height_; i++) {
+        int index = i * channels_;
+
+        float h = (data_[index] / 255.0f) * 360.0f;  // Convert H back to [0,360)
+        float s = data_[index + 1] / 255.0f;         // Convert S back to [0,1]
+        float v = data_[index + 2] / 255.0f;         // Convert V back to [0,1]
+
+        unsigned char r, g, b;
+        HSVtoRGB(h, s, v, r, g, b);
+
+        rgbData[index] = r;
+        rgbData[index + 1] = g;
+        rgbData[index + 2] = b;
+
+        if (channels_ == 4) {
+            rgbData[index + 3] = data_[index + 3];  // Preserve alpha
+        }
+    }
+
+    return Image(rgbData, width_, height_, channels_);
+}

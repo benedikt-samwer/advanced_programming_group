@@ -58,8 +58,81 @@ Image Filter::applyHistogramEqualization() {
 }
 
 Image Filter::applyThresholding(int threshold) {
-    return image_; // TODO: Implement thresholding
+    std::cout << "Applying thresholding with threshold: " << threshold << "..." << std::endl;
+
+    int width = image_.getWidth();
+    int height = image_.getHeight();
+    int channels = image_.getChannels();
+
+    if (channels < 3) {
+        std::cerr << "Error: Image does not have enough color channels for thresholding!" << std::endl;
+        return image_;
+    }
+
+    // Allocate new buffer for the thresholded image
+    unsigned char* newData = new unsigned char[width * height * channels];
+
+    // Detect if the image is already grayscale (i.e., all three channels are the same)
+    bool isGrayscale = true;
+    unsigned char* imageData = image_.getData();
+    for (int i = 0; i < width * height; i++) {
+        int index = i * channels;
+        if (!(imageData[index] == imageData[index + 1] && imageData[index] == imageData[index + 2])) {
+            isGrayscale = false;
+            break;
+        }
+    }
+
+    if (isGrayscale) {
+        // Apply thresholding directly on grayscale intensity
+        for (int i = 0; i < width * height; i++) {
+            int index = i * channels;
+            unsigned char intensity = imageData[index];  // Grayscale intensity
+
+            unsigned char newVal = (intensity >= threshold) ? 255 : 0;
+
+            // Assign to all channels to keep RGB format
+            newData[index] = newVal;
+            newData[index + 1] = newVal;
+            newData[index + 2] = newVal;
+
+            if (channels == 4) {
+                newData[index + 3] = imageData[index + 3]; // Preserve alpha
+            }
+        }
+    } else {
+        // Convert image to HSV
+        Image hsvImage = image_.toHSV();
+        unsigned char* hsvData = hsvImage.getData();
+
+        for (int i = 0; i < width * height; i++) {
+            int index = i * channels;
+            unsigned char v = hsvData[index + 2];  // Brightness channel
+
+            unsigned char newV = (v >= threshold) ? 255 : 0;
+
+            newData[index] = hsvData[index];   // Keep H
+            newData[index + 1] = 0;            // Set S to 0 for a pure black & white effect
+            newData[index + 2] = newV;         // Apply threshold to V
+
+            if (channels == 4) {
+                newData[index + 3] = hsvData[index + 3]; // Preserve alpha
+            }
+        }
+
+        // Convert back to RGB
+        Image thresholdedHSV(newData, width, height, channels);
+        Image finalImage = thresholdedHSV.fromHSV();
+
+        delete[] newData; // Free memory
+        return finalImage;
+    }
+
+    Image finalImage(newData, width, height, channels);
+    delete[] newData; // Free memory
+    return finalImage;    
 }
+
 
 Image Filter::applySaltPepperNoise(double noiseDensity) {
     std::cout << "Applying salt and pepper noise with density: " << noiseDensity << std::endl;
@@ -103,7 +176,57 @@ Image Filter::applyGaussianBlur(double sigma) {
 }
 
 Image Filter::applyMedianBlur(int kernelSize) {
-    return image_; // TODO: Implement median blur
+    std::cout << "Applying median blur with kernel size: " << kernelSize << std::endl;
+
+    int width = image_.getWidth();
+    int height = image_.getHeight();
+    int channels = image_.getChannels();
+    unsigned char* oldData = image_.getData();
+    
+    // Create a new array to store the blurred image data
+    unsigned char* newData = new unsigned char[width * height * channels];
+
+    int offset = kernelSize / 2; // Half of the kernel size
+
+    // Helper function to get the pixel value at the (x, y) position
+    auto getPixel = [&](int x, int y, int channel) -> unsigned char {
+        // Clamp the pixel position to avoid out-of-bounds errors
+        if (x < 0) x = 0;
+        if (x >= width) x = width - 1;
+        if (y < 0) y = 0;
+        if (y >= height) y = height - 1;
+
+        int index = (y * width + x) * channels + channel;
+        return oldData[index];
+    };
+
+    // Apply the median blur for each pixel in the image
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            for (int c = 0; c < channels; c++) {
+                // Collect the values in the kernel window
+                std::vector<unsigned char> kernelValues;
+                for (int ky = -offset; ky <= offset; ky++) {
+                    for (int kx = -offset; kx <= offset; kx++) {
+                        unsigned char pixelValue = getPixel(x + kx, y + ky, c);
+                        kernelValues.push_back(pixelValue);
+                    }
+                }
+
+                // Sort the kernel values to find the median
+                std::sort(kernelValues.begin(), kernelValues.end());
+                unsigned char median = kernelValues[kernelValues.size() / 2]; // Middle value is the median
+
+                // Set the pixel to the median value
+                int index = (y * width + x) * channels + c;
+                newData[index] = median;
+            }
+        }
+    }
+
+    // Create and return a new image with the blurred data
+    Image newImage(newData, width, height, channels);
+    return newImage;
 }
 
 Image Filter::applySharpening() {

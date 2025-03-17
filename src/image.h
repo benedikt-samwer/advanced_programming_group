@@ -22,6 +22,8 @@ public:
     // RGB values are in [0,255]. HSV: h in [0,360), s and v in [0,1]
     static void RGBtoHSV(unsigned char r, unsigned char g, unsigned char b, float &h, float &s, float &v);
     static void HSVtoRGB(float h, float s, float v, unsigned char &r, unsigned char &g, unsigned char &b);
+    Image toHSV() const;
+    Image fromHSV() const;
 
 private:
     unsigned char* data_;
