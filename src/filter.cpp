@@ -388,9 +388,70 @@ Image Filter::applyBoxBlur(int kernelSize) {
     }
 
 
-Image Filter::applyGaussianBlur(double sigma) {
-    return image_; // TODO: Implement Gaussian blur
-}
+    Image Filter::applyGaussianBlur(int kernelSize, double sigma) {
+        //
+        if (kernelSize % 2 == 0) {
+            kernelSize += 1;
+        }
+        int half = kernelSize / 2;
+    
+        int width = image_.getWidth();
+        int height = image_.getHeight();
+        int channels = image_.getChannels();
+        unsigned char* srcData = image_.getData();
+    
+        // 
+        std::vector<double> kernel(kernelSize * kernelSize);
+        double sum = 0.0;
+        double sigma2 = sigma * sigma;
+        for (int y = -half; y <= half; ++y) {
+            for (int x = -half; x <= half; ++x) {
+                double value = std::exp(- (x * x + y * y) / (2 * sigma2));
+                int index = (y + half) * kernelSize + (x + half);
+                kernel[index] = value;
+                sum += value;
+            }
+        }
+        // 
+        for (double &v : kernel) {
+            v /= sum;
+        }
+    
+        //
+        int imageSize = width * height * channels;
+        unsigned char* newData = new unsigned char[imageSize];
+        // 
+        for (int y = 0; y < height; ++y) {
+            for (int x = 0; x < width; ++x) {
+                for (int c = 0; c < channels; ++c) {
+                    double pixelSum = 0.0;
+                    //
+                    for (int ky = -half; ky <= half; ++ky) {
+                        for (int kx = -half; kx <= half; ++kx) {
+                            int sampleX = x + kx;
+                            int sampleY = y + ky;
+                            // 
+                            if (sampleX < 0) sampleX = 0;
+                            if (sampleY < 0) sampleY = 0;
+                            if (sampleX >= width)  sampleX = width - 1;
+                            if (sampleY >= height) sampleY = height - 1;
+                            int imgIndex = (sampleY * width + sampleX) * channels + c;
+                            int kernelIndex = (ky + half) * kernelSize + (kx + half);
+                            pixelSum += srcData[imgIndex] * kernel[kernelIndex];
+                        }
+                    }
+                    int outIndex = (y * width + x) * channels + c;
+                    newData[outIndex] = static_cast<unsigned char>(std::round(pixelSum));
+                }
+            }
+        }
+    
+        // 
+        Image newImage(newData, width, height, channels);
+        //
+        delete[] newData;
+        return newImage;
+    }
 
 Image Filter::applyMedianBlur(int kernelSize) {
     std::cout << "Applying median blur with kernel size: " << kernelSize << std::endl;

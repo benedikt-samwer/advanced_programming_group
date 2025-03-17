@@ -30,7 +30,7 @@ public:
     Image applyThresholding(int threshold);
     Image applySaltPepperNoise(double noiseDensity);
     Image applyBoxBlur(int kernelSize);
-    Image applyGaussianBlur(double sigma);
+    Image applyGaussianBlur(int kernelSize, double sigma = 2.0);
     Image applyMedianBlur(int kernelSize);
     Image applySharpening();
 
