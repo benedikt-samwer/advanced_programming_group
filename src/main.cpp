@@ -1,44 +1,47 @@
-// A minimal example file showing how to include the stb image headers,
-// and how to read and write image files using these headers.
-//
-// Compilation with (e.g.): g++-14 main.cpp -o main
-//
-// Written by T.M. Davison (2023-25)
+//#define STB_IMAGE_IMPLEMENTATION
+//#define STB_IMAGE_WRITE_IMPLEMENTATION
 
-#define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
-#define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
-
+#include "image.h"
+#include "filter.h"
 #include <iostream>
 
-// #include "Image.h"
-// #include "Filter.h"
-// #include "Volume.h"
-// #include "Projection.h"
-// #include "Slice.h"
-
 int main(int argc, char* argv[]) {
+    // Define file paths
+    const char* inputPath = "/Users/apple/Library/Mobile Documents/com~apple~CloudDocs/Studium/Imperial/advanced-programming-group-vincenty/Images/bourton.png";
+    const char* outputPath = "output.png";
 
-    /* 
-    You need to change all of the code in this main function; it is just a placeholder
-    to demonstrate how to read and write images with the stbi header files.
-    */
-    int w, h, c;
-    unsigned char* data;
+    // Load the image
+    int width, height, channels;
+    unsigned char* data = stbi_load(inputPath, &width, &height, &channels, 0);
 
-    // Read in image file
-    data = stbi_load("../Images/small.png", &w, &h, &c, 0);
+    if (!data) {
+        std::cerr << "Error: Could not load image at path: " << inputPath << std::endl;
+        return 1;
+    }
 
-    // Print image size to screen
-    std::cout << "Image loaded with size " << w << " x " << h << " with " << c << " channel(s)." << std::endl; 
+    std::cout << "Image loaded successfully: " << inputPath << std::endl;
+    std::cout << "Size: " << width << " x " << height << " | Channels: " << channels << std::endl;
 
-    // Save image to new filename
-    int success = stbi_write_png("output.png", w, h, c, data, 0);
+    // Create an Image object from loaded data
+    Image image(data, width, height, channels);
 
-    // Deallocate memory
+    // Apply the grayscale filter
+    Filter filter(image);
+    Image grayscaleImage = filter.grayscale();
+
+    // Save the grayscale image
+    bool success = stbi_write_png(outputPath, grayscaleImage.getWidth(), grayscaleImage.getHeight(), grayscaleImage.getChannels(), grayscaleImage.getData(), 0);
+
+    if (success) {
+        std::cout << "Grayscale image saved successfully as: " << outputPath << std::endl;
+    } else {
+        std::cerr << "Error: Failed to save the output image." << std::endl;
+    }
+
+    // Free memory
     stbi_image_free(data);
 
     return 0;
-
 }

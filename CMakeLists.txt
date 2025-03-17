@@ -31,12 +31,13 @@ file(GLOB_RECURSE HEADER_FILES ${CMAKE_SOURCE_DIR}/src/*.h)
 
 add_executable(APImageFilters
     src/main.cpp
-    #src/filter.cpp
-    #src/image.cpp
+    src/filter.cpp
+    src/image.cpp
     #src/projection.cpp
     #src/slice.cpp
     #src/volume.cpp
     ${HEADER_FILES}
+    src/stb_image.cpp
 )
 
 # Enable testing
