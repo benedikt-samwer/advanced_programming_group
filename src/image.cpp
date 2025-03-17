@@ -1,5 +1,112 @@
-include "mage.h"
-//
-// Image::Image(unsigned char* data, int width, int height, int channels) {
-//     data_ = data;
-//     width_ = width;
+#include "image.h"
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+
+// Constructor
+Image::Image(unsigned char* data, int width, int height, int channels)
+    : width_(width), height_(height), channels_(channels) {
+    int size = width * height * channels;
+    data_ = new unsigned char[size];
+    std::memcpy(data_, data, size);
+}
+
+// Copy Constructor
+Image::Image(const Image& other)
+    : width_(other.width_), height_(other.height_), channels_(other.channels_) {
+    int size = width_ * height_ * channels_;
+    data_ = new unsigned char[size];
+    std::memcpy(data_, other.data_, size);
+}
+
+// Assignment Operator
+Image& Image::operator=(const Image& other) {
+    if (this != &other) {
+        delete[] data_;
+        width_ = other.width_;
+        height_ = other.height_;
+        channels_ = other.channels_;
+        int size = width_ * height_ * channels_;
+        data_ = new unsigned char[size];
+        std::memcpy(data_, other.data_, size);
+    }
+    return *this;
+}
+
+// Destructor
+Image::~Image() {
+    delete[] data_;
+}
+
+// Getters
+unsigned char* Image::getData() const { return data_; }
+int Image::getWidth() const { return width_; }
+int Image::getHeight() const { return height_; }
+int Image::getChannels() const { return channels_; }
+
+// Convert an RGB triplet to HSV.
+// Input r, g, b are in [0, 255].
+// Output: h in [0,360), s and v in [0,1].
+void Image::RGBtoHSV(unsigned char r, unsigned char g, unsigned char b, float &h, float &s, float &v) {
+    // Normalize to [0,1]
+    float r_norm = r / 255.f;
+    float g_norm = g / 255.f;
+    float b_norm = b / 255.f;
+
+    // Compute max, min and the difference
+    float max_val = std::max({ r_norm, g_norm, b_norm });
+    float min_val = std::min({ r_norm, g_norm, b_norm });
+    float delta = max_val - min_val;
+
+    // Value is the maximum channel value
+    v = max_val;
+
+    // Saturation calculation (avoid division by zero)
+    s = (max_val == 0) ? 0 : delta / max_val;
+
+    // Hue calculation
+    if (delta == 0) {
+        h = 0; // Undefined hue for grayscale; conventionally set to 0.
+    } else {
+        if (max_val == r_norm)
+            h = 60.f * fmod(((g_norm - b_norm) / delta), 6.f);
+        else if (max_val == g_norm)
+            h = 60.f * (((b_norm - r_norm) / delta) + 2.f);
+        else // max_val == b_norm
+            h = 60.f * (((r_norm - g_norm) / delta) + 4.f);
+
+        if (h < 0)
+            h += 360.f;
+    }
+}
+
+// Convert an HSV triplet to RGB.
+// Input: h in [0,360), s and v in [0,1].
+// Output r, g, b are in [0,255].
+void Image::HSVtoRGB(float h, float s, float v, unsigned char &r, unsigned char &g, unsigned char &b) {
+    float c = v * s;              // Chroma
+    float h_prime = h / 60.f;
+    float x = c * (1 - fabs(fmod(h_prime, 2) - 1));
+    float r1, g1, b1;
+
+    if (h_prime >= 0 && h_prime < 1) {
+        r1 = c; g1 = x; b1 = 0;
+    } else if (h_prime >= 1 && h_prime < 2) {
+        r1 = x; g1 = c; b1 = 0;
+    } else if (h_prime >= 2 && h_prime < 3) {
+        r1 = 0; g1 = c; b1 = x;
+    } else if (h_prime >= 3 && h_prime < 4) {
+        r1 = 0; g1 = x; b1 = c;
+    } else if (h_prime >= 4 && h_prime < 5) {
+        r1 = x; g1 = 0; b1 = c;
+    } else if (h_prime >= 5 && h_prime < 6) {
+        r1 = c; g1 = 0; b1 = x;
+    } else {
+        r1 = 0; g1 = 0; b1 = 0;
+    }
+
+    float m = v - c;
+    r = static_cast<unsigned char>(std::round((r1 + m) * 255));
+    g = static_cast<unsigned char>(std::round((g1 + m) * 255));
+    b = static_cast<unsigned char>(std::round((b1 + m) * 255));
+}
