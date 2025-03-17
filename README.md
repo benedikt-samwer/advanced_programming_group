@@ -35,6 +35,11 @@ Finally, compile the project:
 cmake --build build
 ```
 
+Then to test you implementation go to
+cd build
+
+and then run
+ctest
 ### Windows with MSVC
 
 If you don't already have them installed on Windows (not WSL), you will need to install CMake and git. You can download CMake from [here](https://cmake.org/download/) and git from [here](https://git-scm.com/download/win).
