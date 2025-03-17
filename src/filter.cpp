@@ -50,11 +50,184 @@ Image Filter::grayscale() {
 }
 
 Image Filter::applyBrightness(int brightness) {
-    return image_; // TODO: Implement brightness adjustment
+    int width = image_.getWidth();
+    int height = image_.getHeight();
+    int channels = image_.getChannels();
+    int size = width * height * channels;
+
+    // Check for invalid image dimensions
+    if (width <= 0 || height <= 0 || channels <= 0) {
+        std::cerr << "Error: Invalid image dimensions or channels in applyBrightness.\n";
+        return image_; // Return the original image as a fallback
+    }
+
+    // Create a new data buffer to avoid modifying the original directly
+    const unsigned char* oldData = image_.getData();
+    unsigned char* newData = new unsigned char[size];
+    std::memcpy(newData, oldData, size);
+
+    if (brightness < -255 || brightness > 255) {
+        // Invalid brightness value: warn and return the original image
+        std::cerr << "Error: Brightness value " << brightness << " is out of range [-255, 255]. Returning original image.\n";
+        Image result(newData, width, height, channels);
+        delete[] newData;
+        return image_;
+    } else if (brightness == -999) {
+        // Auto-adjust: Compute the offset to set average brightness to 128
+        long long sum = 0;
+        for (int i = 0; i < size; ++i) {
+            sum += newData[i];
+        }
+        int avgBrightness = sum / size;
+        int adjustValue = 128 - avgBrightness;
+
+        for (int i = 0; i < size; ++i) {
+            int newValue = newData[i] + adjustValue;
+            newData[i] = static_cast<unsigned char>(std::clamp(newValue, 0, 255));
+        }
+    } else {
+        // Apply user-defined brightness adjustment
+        for (int i = 0; i < size; ++i) {
+            int newValue = newData[i] + brightness;
+            newData[i] = static_cast<unsigned char>(std::clamp(newValue, 0, 255));
+        }
+    }
+
+    // Create and return the new image
+    Image result(newData, width, height, channels);
+    delete[] newData; // Clean up since Image constructor copies the data
+    return result;
 }
 
 Image Filter::applyHistogramEqualization() {
-    return image_; // TODO: Implement histogram equalization
+    int width = image_.getWidth();
+    int height = image_.getHeight();
+    int channels = image_.getChannels();
+    int totalPixels = width * height;
+
+    // Validate image dimensions
+    if (width <= 0 || height <= 0 || channels <= 0) {
+        std::cerr << "Error: Invalid image dimensions or channels.\n";
+        return image_;
+    }
+
+    // Create a copy of the image data
+    const unsigned char* oldData = image_.getData();
+    unsigned char* newData = new unsigned char[width * height * channels];
+    std::memcpy(newData, oldData, width * height * channels);
+
+    if (channels == 1) {
+        // Grayscale image: Equalize the single channel
+        // Step 1: Compute histogram
+        std::vector<int> hist(256, 0);
+        for (int i = 0; i < totalPixels; ++i) {
+            hist[newData[i]]++;
+        }
+
+        // Step 2: Compute CDF
+        std::vector<int> cdf(256, 0);
+        cdf[0] = hist[0];
+        for (int i = 1; i < 256; ++i) {
+            cdf[i] = cdf[i - 1] + hist[i];
+        }
+
+        // Step 3: Find minimum non-zero CDF value
+        int cdfMin = 0;
+        for (int i = 0; i < 256; ++i) {
+            if (cdf[i] > 0) {
+                cdfMin = cdf[i];
+                break;
+            }
+        }
+
+        // Step 4: Apply equalization
+        int denominator = totalPixels - cdfMin;
+        if (denominator <= 0) {
+            std::cerr << "Warning: All pixels have the same value; equalization skipped.\n";
+            Image result(newData, width, height, channels);
+            delete[] newData;
+            return image_;
+        }
+
+        for (int i = 0; i < totalPixels; ++i) {
+            unsigned char oldVal = newData[i];
+            int mapped = static_cast<int>(
+                std::round(((cdf[oldVal] - cdfMin) / static_cast<double>(denominator)) * 255.0)
+            );
+            mapped = std::clamp(mapped, 0, 255); // Ensure value stays in [0, 255]
+            newData[i] = static_cast<unsigned char>(mapped);
+        }
+    } else if (channels >= 3) {
+        // Color image: Equalize V channel in HSV space
+        // Step 1: Convert to HSV and collect V values
+        std::vector<float> vValues(totalPixels);
+        for (int i = 0; i < totalPixels; ++i) {
+            int idx = i * channels;
+            unsigned char r = newData[idx];
+            unsigned char g = newData[idx + 1];
+            unsigned char b = newData[idx + 2];
+            float h, s, v;
+            image_.RGBtoHSV(r, g, b, h, s, v);
+            vValues[i] = v; // V is in [0, 1]
+        }
+
+        // Step 2: Build histogram for V (scaled to [0, 255])
+        std::vector<int> hist(256, 0);
+        for (int i = 0; i < totalPixels; ++i) {
+            int vInt = static_cast<int>(vValues[i] * 255.0f);
+            hist[vInt]++;
+        }
+
+        // Step 3: Compute CDF
+        std::vector<int> cdf(256, 0);
+        cdf[0] = hist[0];
+        for (int i = 1; i < 256; ++i) {
+            cdf[i] = cdf[i - 1] + hist[i];
+        }
+
+        // Step 4: Find minimum non-zero CDF value
+        int cdfMin = 0;
+        for (int i = 0; i < 256; ++i) {
+            if (cdf[i] > 0) {
+                cdfMin = cdf[i];
+                break;
+            }
+        }
+
+        // Step 5: Apply equalization to V channel
+        int denominator = totalPixels - cdfMin;
+        if (denominator <= 0) {
+            std::cerr << "Warning: All V values are the same; equalization skipped.\n";
+            Image result(newData, width, height, channels);
+            delete[] newData;
+            return image_;
+        }
+
+        for (int i = 0; i < totalPixels; ++i) {
+            int idx = i * channels;
+            unsigned char r = newData[idx];
+            unsigned char g = newData[idx + 1];
+            unsigned char b = newData[idx + 2];
+            float h, s, v;
+            image_.RGBtoHSV(r, g, b, h, s, v);
+
+            // Equalize V
+            int vInt = static_cast<int>(v * 255.0f);
+            int mappedV = static_cast<int>(
+                std::round(((cdf[vInt] - cdfMin) / static_cast<double>(denominator)) * 255.0)
+            );
+            mappedV = std::clamp(mappedV, 0, 255);
+            v = mappedV / 255.0f;
+
+            // Convert back to RGB
+            image_.HSVtoRGB(h, s, v, newData[idx], newData[idx + 1], newData[idx + 2]);
+        }
+    }
+
+    // Return the new image
+    Image result(newData, width, height, channels);
+    delete[] newData;
+    return result;
 }
 
 Image Filter::applyThresholding(int threshold) {
@@ -167,9 +340,53 @@ Image Filter::applySaltPepperNoise(double noiseDensity) {
     return newImage;
 }
 
-Image Filter::applyBoxBlur() {
-    return image_; // TODO: Implement box blur
-}
+Image Filter::applyBoxBlur(int kernelSize) {
+    std::cout << "Applying box blur with kernel size: " << kernelSize << std::endl;
+
+    int width = image_.getWidth();
+    int height = image_.getHeight();
+    int channels = image_.getChannels();
+    unsigned char* oldData = image_.getData();
+    int imageSize = width * height * channels;
+
+    // Create a new buffer for the blurred image data.
+    unsigned char* newData = new unsigned char[imageSize];
+    std::memset(newData, 0, imageSize);
+
+    // Calculate the kernel radius.
+    int radius = kernelSize / 2;
+
+
+    // Iterate through each pixel.
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            for (int c = 0; c < channels; ++c) {
+                // Calculate the sum of neighboring pixels.
+                int sum = 0;
+                int count = 0;
+
+                // Iterate through the kernel.
+                for (int ky = -radius; ky <= radius; ++ky) {
+                    for (int kx = -radius; kx <= radius; ++kx) {
+                        int nx = x + kx;
+                        int ny = y + ky;
+
+                        // Check if the neighbor is within the image bounds.
+                        if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                            sum += oldData[(ny * width + nx) * channels + c];
+                            count++;
+                        }
+                    }
+                }
+                // Calculate the average and set the new pixel value.
+                newData[(y * width + x) * channels + c] = static_cast<unsigned char>(sum / count);
+            }
+            }
+        }
+        Image newImage(newData, width, height, channels);
+        return newImage;
+    }
+
 
 Image Filter::applyGaussianBlur(double sigma) {
     return image_; // TODO: Implement Gaussian blur
@@ -301,7 +518,7 @@ Image Filter::applyRobertsCrossFilter() {
     return image_; // TODO: Implement Roberts' Cross edge detection
 }
 */
-Image EdgeDetectionFilter::apply(const Image& img) {
+Image EdgeDetectionFilter::apply(const Image& img, FilterType type) {
     // Convert to grayscale if the image has more than 1 channel
     Image grayImg = (img.getChannels() > 1) ? grayscale(img) : img;
     int width = grayImg.getWidth();
@@ -310,8 +527,8 @@ Image EdgeDetectionFilter::apply(const Image& img) {
     // Allocate a temporary data array for the output image (single-channel)
     unsigned char* outData = new unsigned char[width * height];
 
-    // Get the kernels for this filter (e.g., Sobel, Prewitt, etc.)
-    auto [Gx, Gy] = getKernels();
+    // Get the kernels based on the specified filter type
+    auto [Gx, Gy] = getKernels(type);
     int kernelSize = Gx.size(); // Assume square kernels
     int kHalf = kernelSize / 2;
 
@@ -390,46 +607,37 @@ Image EdgeDetectionFilter::grayscale(const Image& img) {
     return grayImg;
 }
 
-std::pair<Kernel, Kernel> SobelFilter::getKernels() {
-    Kernel Gx = {{-1, 0, 1}, {-2, 0, 2}, {-1, 0, 1}};
-    Kernel Gy = {{-1, -2, -1}, {0, 0, 0}, {1, 2, 1}};
-    return {Gx, Gy};
-}
-
-std::pair<Kernel, Kernel> PrewittFilter::getKernels() {
-    Kernel Gx = {{-1, 0, 1}, {-1, 0, 1}, {-1, 0, 1}};
-    Kernel Gy = {{-1, -1, -1}, {0, 0, 0}, {1, 1, 1}};
-    return {Gx, Gy};
-}
-
-std::pair<Kernel, Kernel> ScharrFilter::getKernels() {
-    Kernel Gx = {{-3, 0, 3}, {-10, 0, 10}, {-3, 0, 3}};
-    Kernel Gy = {{-3, -10, -3}, {0, 0, 0}, {3, 10, 3}};
-    return {Gx, Gy};
-}
-
-std::pair<Kernel, Kernel> RobertsCrossFilter::getKernels() {
-    Kernel G1 = {{1, 0}, {0, -1}};
-    Kernel G2 = {{0, 1}, {-1, 0}};
-    return {G1, G2};
+std::pair<Kernel, Kernel> EdgeDetectionFilter::getKernels(FilterType type) {
+    switch (type) {
+        case FilterType::Sobel:
+            return { {{-1, 0, 1}, {-2, 0, 2}, {-1, 0, 1}}, {{-1, -2, -1}, {0, 0, 0}, {1, 2, 1}} };
+        case FilterType::Prewitt:
+            return { {{-1, 0, 1}, {-1, 0, 1}, {-1, 0, 1}}, {{-1, -1, -1}, {0, 0, 0}, {1, 1, 1}} };
+        case FilterType::Scharr:
+            return { {{-3, 0, 3}, {-10, 0, 10}, {-3, 0, 3}}, {{-3, -10, -3}, {0, 0, 0}, {3, 10, 3}} };
+        case FilterType::RobertsCross:
+            return { {{1, 0}, {0, -1}}, {{0, 1}, {-1, 0}} };
+        default:
+            throw std::invalid_argument("Unknown filter type");
+    }
 }
 
 Image Filter::applySobelFilter() {
-    SobelFilter sobel;
-    return sobel.apply(image_);
+    EdgeDetectionFilter filter;
+    return filter.apply(image_, EdgeDetectionFilter::FilterType::Sobel);
 }
 
 Image Filter::applyPrewittFilter() {
-    PrewittFilter prewitt;
-    return prewitt.apply(image_);
+    EdgeDetectionFilter filter;
+    return filter.apply(image_, EdgeDetectionFilter::FilterType::Prewitt);
 }
 
 Image Filter::applyScharrFilter() {
-    ScharrFilter scharr;
-    return scharr.apply(image_);
+    EdgeDetectionFilter filter;
+    return filter.apply(image_, EdgeDetectionFilter::FilterType::Scharr);
 }
 
 Image Filter::applyRobertsCrossFilter() {
-    RobertsCrossFilter roberts;
-    return roberts.apply(image_);
+    EdgeDetectionFilter filter;
+    return filter.apply(image_, EdgeDetectionFilter::FilterType::RobertsCross);
 }
