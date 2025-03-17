@@ -6,6 +6,7 @@
 #include <cmath>
 #include "stb_image.h"
 #include "stb_image_write.h"
+#include "image.h"
 
 class Filter {
     public:
