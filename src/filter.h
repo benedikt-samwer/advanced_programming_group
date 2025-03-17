@@ -10,35 +10,13 @@ using Kernel = std::vector<std::vector<int>>;
 
 class EdgeDetectionFilter {
 public:
-    virtual ~EdgeDetectionFilter() = default;
-    Image apply(const Image& img);
-
-protected:
-    virtual std::pair<Kernel, Kernel> getKernels() = 0;
+    enum class FilterType { Sobel, Prewitt, Scharr, RobertsCross };
+    Image apply(const Image& img, FilterType type);
 
 private:
+    std::pair<Kernel, Kernel> getKernels(FilterType type);
     Image grayscale(const Image& img);
     double convolvePixel(const unsigned char* data, int width, int height, int x, int y, const Kernel& kernel);
-};
-
-class SobelFilter : public EdgeDetectionFilter {
-protected:
-    std::pair<Kernel, Kernel> getKernels() override;
-};
-
-class PrewittFilter : public EdgeDetectionFilter {
-protected:
-    std::pair<Kernel, Kernel> getKernels() override;
-};
-
-class ScharrFilter : public EdgeDetectionFilter {
-protected:
-    std::pair<Kernel, Kernel> getKernels() override;
-};
-
-class RobertsCrossFilter : public EdgeDetectionFilter {
-protected:
-    std::pair<Kernel, Kernel> getKernels() override;
 };
 
 class Filter {

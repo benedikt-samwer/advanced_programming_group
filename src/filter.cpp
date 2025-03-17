@@ -178,7 +178,7 @@ Image Filter::applyRobertsCrossFilter() {
     return image_; // TODO: Implement Roberts' Cross edge detection
 }
 */
-Image EdgeDetectionFilter::apply(const Image& img) {
+Image EdgeDetectionFilter::apply(const Image& img, FilterType type) {
     // Convert to grayscale if the image has more than 1 channel
     Image grayImg = (img.getChannels() > 1) ? grayscale(img) : img;
     int width = grayImg.getWidth();
@@ -187,8 +187,8 @@ Image EdgeDetectionFilter::apply(const Image& img) {
     // Allocate a temporary data array for the output image (single-channel)
     unsigned char* outData = new unsigned char[width * height];
 
-    // Get the kernels for this filter (e.g., Sobel, Prewitt, etc.)
-    auto [Gx, Gy] = getKernels();
+    // Get the kernels based on the specified filter type
+    auto [Gx, Gy] = getKernels(type);
     int kernelSize = Gx.size(); // Assume square kernels
     int kHalf = kernelSize / 2;
 
@@ -267,46 +267,37 @@ Image EdgeDetectionFilter::grayscale(const Image& img) {
     return grayImg;
 }
 
-std::pair<Kernel, Kernel> SobelFilter::getKernels() {
-    Kernel Gx = {{-1, 0, 1}, {-2, 0, 2}, {-1, 0, 1}};
-    Kernel Gy = {{-1, -2, -1}, {0, 0, 0}, {1, 2, 1}};
-    return {Gx, Gy};
-}
-
-std::pair<Kernel, Kernel> PrewittFilter::getKernels() {
-    Kernel Gx = {{-1, 0, 1}, {-1, 0, 1}, {-1, 0, 1}};
-    Kernel Gy = {{-1, -1, -1}, {0, 0, 0}, {1, 1, 1}};
-    return {Gx, Gy};
-}
-
-std::pair<Kernel, Kernel> ScharrFilter::getKernels() {
-    Kernel Gx = {{-3, 0, 3}, {-10, 0, 10}, {-3, 0, 3}};
-    Kernel Gy = {{-3, -10, -3}, {0, 0, 0}, {3, 10, 3}};
-    return {Gx, Gy};
-}
-
-std::pair<Kernel, Kernel> RobertsCrossFilter::getKernels() {
-    Kernel G1 = {{1, 0}, {0, -1}};
-    Kernel G2 = {{0, 1}, {-1, 0}};
-    return {G1, G2};
+std::pair<Kernel, Kernel> EdgeDetectionFilter::getKernels(FilterType type) {
+    switch (type) {
+        case FilterType::Sobel:
+            return { {{-1, 0, 1}, {-2, 0, 2}, {-1, 0, 1}}, {{-1, -2, -1}, {0, 0, 0}, {1, 2, 1}} };
+        case FilterType::Prewitt:
+            return { {{-1, 0, 1}, {-1, 0, 1}, {-1, 0, 1}}, {{-1, -1, -1}, {0, 0, 0}, {1, 1, 1}} };
+        case FilterType::Scharr:
+            return { {{-3, 0, 3}, {-10, 0, 10}, {-3, 0, 3}}, {{-3, -10, -3}, {0, 0, 0}, {3, 10, 3}} };
+        case FilterType::RobertsCross:
+            return { {{1, 0}, {0, -1}}, {{0, 1}, {-1, 0}} };
+        default:
+            throw std::invalid_argument("Unknown filter type");
+    }
 }
 
 Image Filter::applySobelFilter() {
-    SobelFilter sobel;
-    return sobel.apply(image_);
+    EdgeDetectionFilter filter;
+    return filter.apply(image_, EdgeDetectionFilter::FilterType::Sobel);
 }
 
 Image Filter::applyPrewittFilter() {
-    PrewittFilter prewitt;
-    return prewitt.apply(image_);
+    EdgeDetectionFilter filter;
+    return filter.apply(image_, EdgeDetectionFilter::FilterType::Prewitt);
 }
 
 Image Filter::applyScharrFilter() {
-    ScharrFilter scharr;
-    return scharr.apply(image_);
+    EdgeDetectionFilter filter;
+    return filter.apply(image_, EdgeDetectionFilter::FilterType::Scharr);
 }
 
 Image Filter::applyRobertsCrossFilter() {
-    RobertsCrossFilter roberts;
-    return roberts.apply(image_);
+    EdgeDetectionFilter filter;
+    return filter.apply(image_, EdgeDetectionFilter::FilterType::RobertsCross);
 }
