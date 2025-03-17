@@ -507,9 +507,55 @@ Image Filter::applyMedianBlur(int kernelSize) {
     return newImage;
 }
 
+
 Image Filter::applySharpening() {
-    return image_; // TODO: Implement sharpening
+    std::cout << "Applying sharpening filter..." << std::endl;
+
+    int width = image_.getWidth();
+    int height = image_.getHeight();
+    int channels = image_.getChannels();
+    unsigned char* oldData = image_.getData();
+    int imageSize = width * height * channels;
+
+    // Create a new buffer for the sharpened image.
+    unsigned char* newData = new unsigned char[imageSize];
+    std::memcpy(newData, oldData, imageSize); // Copy original image data
+
+    // Define the 3x3 Laplacian kernel for sharpening
+    int kernel[3][3] = {
+        {  0, -1,  0 },
+        { -1,  4, -1 },
+        {  0, -1,  0 }
+    };
+
+    // Apply convolution to each pixel (ignoring edges)
+    for (int y = 1; y < height - 1; ++y) {
+        for (int x = 1; x < width - 1; ++x) {
+            for (int c = 0; c < channels; ++c) {
+                int conv_sum = 0;
+                for (int ky = -1; ky <= 1; ky++) {
+                    for (int kx = -1; kx <= 1; kx++) {
+                        int xx = x + kx;
+                        int yy = y + ky;
+                        int index = (yy * width + xx) * channels + c;
+                        conv_sum += kernel[ky + 1][kx + 1] * oldData[index];
+                    }
+                }
+
+                // Compute sharpened pixel
+                int index = (y * width + x) * channels + c;
+                int sharpened_val = oldData[index] + conv_sum;
+                newData[index] = static_cast<unsigned char>(std::clamp(sharpened_val, 0, 255));
+            }
+        }
+    }
+
+    // Return the sharpened image
+    Image sharpenedImage(newData, width, height, channels);
+    delete[] newData; // Clean up since Image constructor copies the data
+    return sharpenedImage;
 }
+
 
 Image EdgeDetectionFilter::apply(const Image& img, FilterType type) {
     // Convert to grayscale if the image has more than 1 channel
