@@ -1,4 +1,7 @@
 #include "filter.h"
+#include <iostream>
+#include <cstring>
+#include <cmath>
 
 // Constructor: store a copy of the provided image.
 Filter::Filter(const Image& image) : image_(image) {}
@@ -8,9 +11,48 @@ Filter::~Filter() {}
 
 // Stub implementations for each filter.
 // Returns a copy of the original image to ensure proper function calls.
-
 Image Filter::grayscale() {
-    return image_; // TODO: Implement grayscale conversion
+    std::cout << "Applying grayscale filter..." << std::endl;
+
+    int width = image_.getWidth();
+    int height = image_.getHeight();
+    int channels = image_.getChannels();
+
+    // Check that the image has at least 3 channels (RGB)
+    if (channels < 3) {
+        std::cerr << "Error: Image does not have enough color channels for grayscale conversion!" << std::endl;
+        return image_;
+    }
+
+    // Allocate a new buffer for the modified image data.
+    int imageSize = width * height * channels;
+    unsigned char* newData = new unsigned char[imageSize];
+
+    unsigned char* oldData = image_.getData();
+    for (int i = 0; i < width * height; i++) {
+        int index = i * channels;
+        unsigned char r = oldData[index];
+        unsigned char g = oldData[index + 1];
+        unsigned char b = oldData[index + 2];
+
+        // Calculate luminance using the standard formula.
+        unsigned char gray = static_cast<unsigned char>(std::round(0.2126 * r + 0.7152 * g + 0.0722 * b));
+
+        // Set the grayscale value in the new buffer for R, G, and B channels.
+        newData[index]     = gray;
+        newData[index + 1] = gray;
+        newData[index + 2] = gray;
+
+        // Preserve the alpha channel if it exists.
+        if (channels == 4) {
+            newData[index + 3] = oldData[index + 3];
+        }
+    }
+
+    // Create and return a new Image object based on the grayscale data.
+    // (Assuming the Image constructor takes ownership or makes its own copy.)
+    Image newImage(newData, width, height, channels);
+    return newImage;
 }
 
 Image Filter::applyBrightness(int brightness) {
