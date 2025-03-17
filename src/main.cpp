@@ -6,7 +6,7 @@
 #include "image.h"
 #include "filter.h"
 #include <iostream>
-//test
+//test2
 int main(int argc, char* argv[]) {
     // Define file paths
     const char* inputPath = "/Users/apple/Library/Mobile Documents/com~apple~CloudDocs/Studium/Imperial/advanced-programming-group-vincenty/Images/bourton.png";
