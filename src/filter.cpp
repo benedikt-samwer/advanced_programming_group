@@ -149,3 +149,94 @@ Image Filter::applyScharrFilter() {
 Image Filter::applyRobertsCrossFilter() {
     return image_; // TODO: Implement Roberts' Cross edge detection
 }
+
+
+// EdgeDetectionFilter Implementation
+Image EdgeDetectionFilter::apply(const Image& img) {
+    std::cout << "Applying edge detection filter..." << std::endl;
+
+    // Step 1: Convert to grayscale if necessary
+    Image gray = (img.getChannels() > 1) ? grayscale(img) : img;
+
+    // Step 2: Get image dimensions and data
+    int width = gray.getWidth();
+    int height = gray.getHeight();
+    const unsigned char* grayData = gray.getData();
+
+    // Step 3: Get kernels from derived class
+    auto [kernelX, kernelY] = getKernels();
+
+    // Step 4: Compute gradient magnitudes and find maximum
+    std::vector<double> magnitudes(width * height);
+    double maxMag = 0.0;
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            double gx = convolvePixel(grayData, width, height, x, y, kernelX);
+            double gy = convolvePixel(grayData, width, height, x, y, kernelY);
+            double mag = std::sqrt(gx * gx + gy * gy);
+            magnitudes[y * width + x] = mag;
+            if (mag > maxMag) maxMag = mag;
+        }
+    }
+
+    // Step 5: Normalize and create output image
+    unsigned char* outputData = new unsigned char[width * height];
+    double scale = (maxMag > 0) ? (255.0 / maxMag) : 1.0;
+    for (size_t i = 0; i < magnitudes.size(); ++i) {
+        outputData[i] = static_cast<unsigned char>(magnitudes[i] * scale);
+    }
+
+    Image edgeImage(outputData, width, height, 1);
+    return edgeImage;
+}
+
+Image EdgeDetectionFilter::grayscale(const Image& img) {
+    std::cout << "Applying grayscale filter..." << std::endl;
+
+    int width = img.getWidth();
+    int height = img.getHeight();
+    int channels = img.getChannels();
+
+    if (channels < 3) {
+        std::cerr << "Error: Image does not have enough color channels for grayscale conversion!" << std::endl;
+        return img;
+    }
+
+    unsigned char* newData = new unsigned char[width * height];
+    const unsigned char* oldData = img.getData();
+
+    for (int i = 0; i < width * height; ++i) {
+        int index = i * channels;
+        unsigned char r = oldData[index];
+        unsigned char g = oldData[index + 1];
+        unsigned char b = oldData[index + 2];
+        // Luminance formula as specified
+        unsigned char gray = static_cast<unsigned char>(std::round(0.2126 * r + 0.7152 * g + 0.0722 * b));
+        newData[i] = gray;
+    }
+
+    return Image(newData, width, height, 1);
+}
+
+double EdgeDetectionFilter::convolvePixel(const unsigned char* data, int width, int height, int x, int y, const Kernel& kernel) {
+    int kHeight = kernel.size();
+    if (kHeight == 0) return 0.0;
+    int kWidth = kernel[0].size();
+    int kCenterX = kWidth / 2;
+    int kCenterY = kHeight / 2;
+    double sum = 0.0;
+
+    for (int ky = 0; ky < kHeight; ++ky) {
+        for (int kx = 0; kx < kWidth; ++kx) {
+            int imgX = x + kx - kCenterX;
+            int imgY = y + ky - kCenterY;
+            // Clamp boundaries
+            if (imgX < 0) imgX = 0;
+            if (imgX >= width) imgX = width - 1;
+            if (imgY < 0) imgY = 0;
+            if (imgY >= height) imgY = height - 1;
+            sum += kernel[ky][kx] * static_cast<double>(data[imgY * width + imgX]);
+        }
+    }
+    return sum;
+}

@@ -40,4 +40,4 @@ Scans/confuciusornis/
 
 
 # Ignore the main.cpp source file
-main.cpp
+src/main.cpp
