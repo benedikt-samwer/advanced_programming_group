@@ -449,75 +449,7 @@ Image Filter::applyMedianBlur(int kernelSize) {
 Image Filter::applySharpening() {
     return image_; // TODO: Implement sharpening
 }
-/*
 
-
-Image Filter::applySobelFilter() {
-    std::cout << "Applying Sobel filter..." << std::endl;
-
-    Image grayImage = grayscale();
-    int width = grayImage.getWidth();
-    int height = grayImage.getHeight();
-    int channels = grayImage.getChannels(); // Get the number of channels
-    unsigned char* grayData = grayImage.getData();
-
-    // Check the number of channels
-    if (channels != 1) {
-        std::cerr << "Warning: Grayscale image has " << channels 
-                  << " channels; assuming R=G=B and using the first channel." << std::endl;
-    }
-
-    unsigned char* outputData = new unsigned char[width * height];
-
-    // Adjust pixel access for multiple channels
-    auto getPixel = [=](int x, int y) -> unsigned char {
-        if (x < 0)       x = 0;
-        if (x >= width)  x = width - 1;
-        if (y < 0)       y = 0;
-        if (y >= height) y = height - 1;
-        int index = (y * width + x) * channels; // Base index for the pixel
-        return grayData[index]; // Use the first channel (e.g., red)
-    };
-
-    for (int y = 0; y < height; y++) {
-        for (int x = 0; x < width; x++) {
-            int gx = -static_cast<int>(getPixel(x - 1, y - 1))
-                     + static_cast<int>(getPixel(x + 1, y - 1))
-                     - 2 * static_cast<int>(getPixel(x - 1, y))
-                     + 2 * static_cast<int>(getPixel(x + 1, y))
-                     - static_cast<int>(getPixel(x - 1, y + 1))
-                     + static_cast<int>(getPixel(x + 1, y + 1));
-
-            int gy = -static_cast<int>(getPixel(x - 1, y - 1))
-                     - 2 * static_cast<int>(getPixel(x, y - 1))
-                     - static_cast<int>(getPixel(x + 1, y - 1))
-                     + static_cast<int>(getPixel(x - 1, y + 1))
-                     + 2 * static_cast<int>(getPixel(x, y + 1))
-                     + static_cast<int>(getPixel(x + 1, y + 1));
-
-            int magnitude = static_cast<int>(std::sqrt(gx * gx + gy * gy));
-            if (magnitude > 255)
-                magnitude = 255;
-            outputData[y * width + x] = static_cast<unsigned char>(magnitude);
-        }
-    }
-
-    Image edgeImage(outputData, width, height, 1);
-    return edgeImage;
-}
-
-Image Filter::applyPrewittFilter() {
-    return image_; // TODO: Implement Prewitt edge detection
-}
-
-Image Filter::applyScharrFilter() {
-    return image_; // TODO: Implement Scharr edge detection
-}
-
-Image Filter::applyRobertsCrossFilter() {
-    return image_; // TODO: Implement Roberts' Cross edge detection
-}
-*/
 Image EdgeDetectionFilter::apply(const Image& img, FilterType type) {
     // Convert to grayscale if the image has more than 1 channel
     Image grayImg = (img.getChannels() > 1) ? grayscale(img) : img;
@@ -556,6 +488,7 @@ Image EdgeDetectionFilter::apply(const Image& img, FilterType type) {
 
     return output;
 }
+
 double EdgeDetectionFilter::convolvePixel(const unsigned char* data, int width, int height, int x, int y, const Kernel& kernel) {
     int kSize = kernel.size();
     int kHalf = kSize / 2;
