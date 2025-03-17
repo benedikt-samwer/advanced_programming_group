@@ -24,34 +24,26 @@ Image Filter::grayscale() {
         return image_;
     }
 
-    // Allocate a new buffer for the modified image data.
-    int imageSize = width * height * channels;
+    // Allocate a new buffer for a 1-channel grayscale image
+    int imageSize = width * height; // 1 channel
     unsigned char* newData = new unsigned char[imageSize];
 
     unsigned char* oldData = image_.getData();
     for (int i = 0; i < width * height; i++) {
-        int index = i * channels;
+        int index = i * channels; // Index in the original multi-channel buffer
         unsigned char r = oldData[index];
         unsigned char g = oldData[index + 1];
         unsigned char b = oldData[index + 2];
 
-        // Calculate luminance using the standard formula.
+        // Calculate luminance using the standard formula
         unsigned char gray = static_cast<unsigned char>(std::round(0.2126 * r + 0.7152 * g + 0.0722 * b));
 
-        // Set the grayscale value in the new buffer for R, G, and B channels.
-        newData[index]     = gray;
-        newData[index + 1] = gray;
-        newData[index + 2] = gray;
-
-        // Preserve the alpha channel if it exists.
-        if (channels == 4) {
-            newData[index + 3] = oldData[index + 3];
-        }
+        // Store the grayscale value in the single-channel buffer
+        newData[i] = gray; // One value per pixel
     }
 
-    // Create and return a new Image object based on the grayscale data.
-    // (Assuming the Image constructor takes ownership or makes its own copy.)
-    Image newImage(newData, width, height, channels);
+    // Create and return a new Image object with 1 channel
+    Image newImage(newData, width, height, 1);
     return newImage;
 }
 
@@ -87,8 +79,63 @@ Image Filter::applySharpening() {
     return image_; // TODO: Implement sharpening
 }
 
+#include "filter.h"
+#include <iostream>
+#include <cmath>
+#include <cstring>
+
 Image Filter::applySobelFilter() {
-    return image_; // TODO: Implement Sobel edge detection
+    std::cout << "Applying Sobel filter..." << std::endl;
+
+    Image grayImage = grayscale();
+    int width = grayImage.getWidth();
+    int height = grayImage.getHeight();
+    int channels = grayImage.getChannels(); // Get the number of channels
+    unsigned char* grayData = grayImage.getData();
+
+    // Check the number of channels
+    if (channels != 1) {
+        std::cerr << "Warning: Grayscale image has " << channels 
+                  << " channels; assuming R=G=B and using the first channel." << std::endl;
+    }
+
+    unsigned char* outputData = new unsigned char[width * height];
+
+    // Adjust pixel access for multiple channels
+    auto getPixel = [=](int x, int y) -> unsigned char {
+        if (x < 0)       x = 0;
+        if (x >= width)  x = width - 1;
+        if (y < 0)       y = 0;
+        if (y >= height) y = height - 1;
+        int index = (y * width + x) * channels; // Base index for the pixel
+        return grayData[index]; // Use the first channel (e.g., red)
+    };
+
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            int gx = -static_cast<int>(getPixel(x - 1, y - 1))
+                     + static_cast<int>(getPixel(x + 1, y - 1))
+                     - 2 * static_cast<int>(getPixel(x - 1, y))
+                     + 2 * static_cast<int>(getPixel(x + 1, y))
+                     - static_cast<int>(getPixel(x - 1, y + 1))
+                     + static_cast<int>(getPixel(x + 1, y + 1));
+
+            int gy = -static_cast<int>(getPixel(x - 1, y - 1))
+                     - 2 * static_cast<int>(getPixel(x, y - 1))
+                     - static_cast<int>(getPixel(x + 1, y - 1))
+                     + static_cast<int>(getPixel(x - 1, y + 1))
+                     + 2 * static_cast<int>(getPixel(x, y + 1))
+                     + static_cast<int>(getPixel(x + 1, y + 1));
+
+            int magnitude = static_cast<int>(std::sqrt(gx * gx + gy * gy));
+            if (magnitude > 255)
+                magnitude = 255;
+            outputData[y * width + x] = static_cast<unsigned char>(magnitude);
+        }
+    }
+
+    Image edgeImage(outputData, width, height, 1);
+    return edgeImage;
 }
 
 Image Filter::applyPrewittFilter() {
