@@ -50,11 +50,184 @@ Image Filter::grayscale() {
 }
 
 Image Filter::applyBrightness(int brightness) {
-    return image_; // TODO: Implement brightness adjustment
+    int width = image_.getWidth();
+    int height = image_.getHeight();
+    int channels = image_.getChannels();
+    int size = width * height * channels;
+
+    // Check for invalid image dimensions
+    if (width <= 0 || height <= 0 || channels <= 0) {
+        std::cerr << "Error: Invalid image dimensions or channels in applyBrightness.\n";
+        return image_; // Return the original image as a fallback
+    }
+
+    // Create a new data buffer to avoid modifying the original directly
+    const unsigned char* oldData = image_.getData();
+    unsigned char* newData = new unsigned char[size];
+    std::memcpy(newData, oldData, size);
+
+    if (brightness < -255 || brightness > 255) {
+        // Invalid brightness value: warn and return the original image
+        std::cerr << "Error: Brightness value " << brightness << " is out of range [-255, 255]. Returning original image.\n";
+        Image result(newData, width, height, channels);
+        delete[] newData;
+        return image_;
+    } else if (brightness == -999) {
+        // Auto-adjust: Compute the offset to set average brightness to 128
+        long long sum = 0;
+        for (int i = 0; i < size; ++i) {
+            sum += newData[i];
+        }
+        int avgBrightness = sum / size;
+        int adjustValue = 128 - avgBrightness;
+
+        for (int i = 0; i < size; ++i) {
+            int newValue = newData[i] + adjustValue;
+            newData[i] = static_cast<unsigned char>(std::clamp(newValue, 0, 255));
+        }
+    } else {
+        // Apply user-defined brightness adjustment
+        for (int i = 0; i < size; ++i) {
+            int newValue = newData[i] + brightness;
+            newData[i] = static_cast<unsigned char>(std::clamp(newValue, 0, 255));
+        }
+    }
+
+    // Create and return the new image
+    Image result(newData, width, height, channels);
+    delete[] newData; // Clean up since Image constructor copies the data
+    return result;
 }
 
 Image Filter::applyHistogramEqualization() {
-    return image_; // TODO: Implement histogram equalization
+    int width = image_.getWidth();
+    int height = image_.getHeight();
+    int channels = image_.getChannels();
+    int totalPixels = width * height;
+
+    // Validate image dimensions
+    if (width <= 0 || height <= 0 || channels <= 0) {
+        std::cerr << "Error: Invalid image dimensions or channels.\n";
+        return image_;
+    }
+
+    // Create a copy of the image data
+    const unsigned char* oldData = image_.getData();
+    unsigned char* newData = new unsigned char[width * height * channels];
+    std::memcpy(newData, oldData, width * height * channels);
+
+    if (channels == 1) {
+        // Grayscale image: Equalize the single channel
+        // Step 1: Compute histogram
+        std::vector<int> hist(256, 0);
+        for (int i = 0; i < totalPixels; ++i) {
+            hist[newData[i]]++;
+        }
+
+        // Step 2: Compute CDF
+        std::vector<int> cdf(256, 0);
+        cdf[0] = hist[0];
+        for (int i = 1; i < 256; ++i) {
+            cdf[i] = cdf[i - 1] + hist[i];
+        }
+
+        // Step 3: Find minimum non-zero CDF value
+        int cdfMin = 0;
+        for (int i = 0; i < 256; ++i) {
+            if (cdf[i] > 0) {
+                cdfMin = cdf[i];
+                break;
+            }
+        }
+
+        // Step 4: Apply equalization
+        int denominator = totalPixels - cdfMin;
+        if (denominator <= 0) {
+            std::cerr << "Warning: All pixels have the same value; equalization skipped.\n";
+            Image result(newData, width, height, channels);
+            delete[] newData;
+            return image_;
+        }
+
+        for (int i = 0; i < totalPixels; ++i) {
+            unsigned char oldVal = newData[i];
+            int mapped = static_cast<int>(
+                std::round(((cdf[oldVal] - cdfMin) / static_cast<double>(denominator)) * 255.0)
+            );
+            mapped = std::clamp(mapped, 0, 255); // Ensure value stays in [0, 255]
+            newData[i] = static_cast<unsigned char>(mapped);
+        }
+    } else if (channels >= 3) {
+        // Color image: Equalize V channel in HSV space
+        // Step 1: Convert to HSV and collect V values
+        std::vector<float> vValues(totalPixels);
+        for (int i = 0; i < totalPixels; ++i) {
+            int idx = i * channels;
+            unsigned char r = newData[idx];
+            unsigned char g = newData[idx + 1];
+            unsigned char b = newData[idx + 2];
+            float h, s, v;
+            image_.RGBtoHSV(r, g, b, h, s, v);
+            vValues[i] = v; // V is in [0, 1]
+        }
+
+        // Step 2: Build histogram for V (scaled to [0, 255])
+        std::vector<int> hist(256, 0);
+        for (int i = 0; i < totalPixels; ++i) {
+            int vInt = static_cast<int>(vValues[i] * 255.0f);
+            hist[vInt]++;
+        }
+
+        // Step 3: Compute CDF
+        std::vector<int> cdf(256, 0);
+        cdf[0] = hist[0];
+        for (int i = 1; i < 256; ++i) {
+            cdf[i] = cdf[i - 1] + hist[i];
+        }
+
+        // Step 4: Find minimum non-zero CDF value
+        int cdfMin = 0;
+        for (int i = 0; i < 256; ++i) {
+            if (cdf[i] > 0) {
+                cdfMin = cdf[i];
+                break;
+            }
+        }
+
+        // Step 5: Apply equalization to V channel
+        int denominator = totalPixels - cdfMin;
+        if (denominator <= 0) {
+            std::cerr << "Warning: All V values are the same; equalization skipped.\n";
+            Image result(newData, width, height, channels);
+            delete[] newData;
+            return image_;
+        }
+
+        for (int i = 0; i < totalPixels; ++i) {
+            int idx = i * channels;
+            unsigned char r = newData[idx];
+            unsigned char g = newData[idx + 1];
+            unsigned char b = newData[idx + 2];
+            float h, s, v;
+            image_.RGBtoHSV(r, g, b, h, s, v);
+
+            // Equalize V
+            int vInt = static_cast<int>(v * 255.0f);
+            int mappedV = static_cast<int>(
+                std::round(((cdf[vInt] - cdfMin) / static_cast<double>(denominator)) * 255.0)
+            );
+            mappedV = std::clamp(mappedV, 0, 255);
+            v = mappedV / 255.0f;
+
+            // Convert back to RGB
+            image_.HSVtoRGB(h, s, v, newData[idx], newData[idx + 1], newData[idx + 2]);
+        }
+    }
+
+    // Return the new image
+    Image result(newData, width, height, channels);
+    delete[] newData;
+    return result;
 }
 
 Image Filter::applyThresholding(int threshold) {
