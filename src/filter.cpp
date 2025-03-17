@@ -1,7 +1,9 @@
 #include "filter.h"
-#include <iostream>
-#include <cstring>
+#include <algorithm>
 #include <cmath>
+#include <cstdlib>
+#include <ctime>
+#include <cstring>
 
 // Constructor: store a copy of the provided image.
 Filter::Filter(const Image& image) : image_(image) {}
@@ -107,11 +109,8 @@ Image Filter::applyMedianBlur(int kernelSize) {
 Image Filter::applySharpening() {
     return image_; // TODO: Implement sharpening
 }
+/*
 
-#include "filter.h"
-#include <iostream>
-#include <cmath>
-#include <cstring>
 
 Image Filter::applySobelFilter() {
     std::cout << "Applying Sobel filter..." << std::endl;
@@ -178,94 +177,136 @@ Image Filter::applyScharrFilter() {
 Image Filter::applyRobertsCrossFilter() {
     return image_; // TODO: Implement Roberts' Cross edge detection
 }
-
-
-// EdgeDetectionFilter Implementation
+*/
 Image EdgeDetectionFilter::apply(const Image& img) {
-    std::cout << "Applying edge detection filter..." << std::endl;
+    // Convert to grayscale if the image has more than 1 channel
+    Image grayImg = (img.getChannels() > 1) ? grayscale(img) : img;
+    int width = grayImg.getWidth();
+    int height = grayImg.getHeight();
 
-    // Step 1: Convert to grayscale if necessary
-    Image gray = (img.getChannels() > 1) ? grayscale(img) : img;
+    // Allocate a temporary data array for the output image (single-channel)
+    unsigned char* outData = new unsigned char[width * height];
 
-    // Step 2: Get image dimensions and data
-    int width = gray.getWidth();
-    int height = gray.getHeight();
-    const unsigned char* grayData = gray.getData();
+    // Get the kernels for this filter (e.g., Sobel, Prewitt, etc.)
+    auto [Gx, Gy] = getKernels();
+    int kernelSize = Gx.size(); // Assume square kernels
+    int kHalf = kernelSize / 2;
 
-    // Step 3: Get kernels from derived class
-    auto [kernelX, kernelY] = getKernels();
+    // Access the grayscale image data
+    const unsigned char* grayData = grayImg.getData();
 
-    // Step 4: Compute gradient magnitudes and find maximum
-    std::vector<double> magnitudes(width * height);
-    double maxMag = 0.0;
+    // Apply convolution with both kernels to compute gradient magnitude
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
-            double gx = convolvePixel(grayData, width, height, x, y, kernelX);
-            double gy = convolvePixel(grayData, width, height, x, y, kernelY);
-            double mag = std::sqrt(gx * gx + gy * gy);
-            magnitudes[y * width + x] = mag;
-            if (mag > maxMag) maxMag = mag;
+            double gradX = convolvePixel(grayData, width, height, x, y, Gx);
+            double gradY = convolvePixel(grayData, width, height, x, y, Gy);
+            double magnitude = std::sqrt(gradX * gradX + gradY * gradY);
+
+            // Clamp the magnitude to [0, 255]
+            int value = static_cast<int>(std::min(std::max(magnitude, 0.0), 255.0));
+            outData[y * width + x] = static_cast<unsigned char>(value);
         }
     }
 
-    // Step 5: Normalize and create output image
-    unsigned char* outputData = new unsigned char[width * height];
-    double scale = (maxMag > 0) ? (255.0 / maxMag) : 1.0;
-    for (size_t i = 0; i < magnitudes.size(); ++i) {
-        outputData[i] = static_cast<unsigned char>(magnitudes[i] * scale);
+    // Create the output image with the computed data
+    Image output(outData, width, height, 1);
+
+    // Clean up the temporary array since Image makes its own copy
+    delete[] outData;
+
+    return output;
+}
+double EdgeDetectionFilter::convolvePixel(const unsigned char* data, int width, int height, int x, int y, const Kernel& kernel) {
+    int kSize = kernel.size();
+    int kHalf = kSize / 2;
+    double sum = 0.0;
+
+    for (int ky = 0; ky < kSize; ++ky) {
+        for (int kx = 0; kx < kSize; ++kx) {
+            int imgX = x + (kx - kHalf);
+            int imgY = y + (ky - kHalf);
+
+            // Boundary check
+            if (imgX >= 0 && imgX < width && imgY >= 0 && imgY < height) {
+                sum += data[imgY * width + imgX] * kernel[ky][kx];
+            }
+        }
     }
 
-    Image edgeImage(outputData, width, height, 1);
-    return edgeImage;
+    return sum;
 }
-
 Image EdgeDetectionFilter::grayscale(const Image& img) {
-    std::cout << "Applying grayscale filter..." << std::endl;
-
     int width = img.getWidth();
     int height = img.getHeight();
     int channels = img.getChannels();
 
-    if (channels < 3) {
-        std::cerr << "Error: Image does not have enough color channels for grayscale conversion!" << std::endl;
+    // If the image has 1 channel or fewer, return it as is (already grayscale or invalid)
+    if (channels <= 1) {
         return img;
     }
 
-    unsigned char* newData = new unsigned char[width * height];
-    const unsigned char* oldData = img.getData();
+    // Allocate a new buffer for the single-channel grayscale image
+    unsigned char* grayData = new unsigned char[width * height];
+    const unsigned char* inData = img.getData();
 
+    // Convert to grayscale using the luminance formula
     for (int i = 0; i < width * height; ++i) {
-        int index = i * channels;
-        unsigned char r = oldData[index];
-        unsigned char g = oldData[index + 1];
-        unsigned char b = oldData[index + 2];
-        // Luminance formula as specified
-        unsigned char gray = static_cast<unsigned char>(std::round(0.2126 * r + 0.7152 * g + 0.0722 * b));
-        newData[i] = gray;
+        int r = inData[i * channels];     // Red
+        int g = inData[i * channels + 1]; // Green
+        int b = inData[i * channels + 2]; // Blue
+        // Standard luminance formula: Y = 0.299R + 0.587G + 0.114B
+        grayData[i] = static_cast<unsigned char>(0.299 * r + 0.587 * g + 0.114 * b);
     }
 
-    return Image(newData, width, height, 1);
+    // Create a new single-channel Image object
+    Image grayImg(grayData, width, height, 1);
+
+    // Clean up the temporary buffer
+    delete[] grayData;
+
+    return grayImg;
 }
 
-double EdgeDetectionFilter::convolvePixel(const unsigned char* data, int width, int height, int x, int y, const Kernel& kernel) {
-    int kHeight = kernel.size();
-    if (kHeight == 0) return 0.0;
-    int kWidth = kernel[0].size();
-    int kCenterX = kWidth / 2;
-    int kCenterY = kHeight / 2;
-    double sum = 0.0;
+std::pair<Kernel, Kernel> SobelFilter::getKernels() {
+    Kernel Gx = {{-1, 0, 1}, {-2, 0, 2}, {-1, 0, 1}};
+    Kernel Gy = {{-1, -2, -1}, {0, 0, 0}, {1, 2, 1}};
+    return {Gx, Gy};
+}
 
-    for (int ky = 0; ky < kHeight; ++ky) {
-        for (int kx = 0; kx < kWidth; ++kx) {
-            int imgX = x + kx - kCenterX;
-            int imgY = y + ky - kCenterY;
-            // Clamp boundaries
-            if (imgX < 0) imgX = 0;
-            if (imgX >= width) imgX = width - 1;
-            if (imgY < 0) imgY = 0;
-            if (imgY >= height) imgY = height - 1;
-            sum += kernel[ky][kx] * static_cast<double>(data[imgY * width + imgX]);
-        }
-    }
-    return sum;
+std::pair<Kernel, Kernel> PrewittFilter::getKernels() {
+    Kernel Gx = {{-1, 0, 1}, {-1, 0, 1}, {-1, 0, 1}};
+    Kernel Gy = {{-1, -1, -1}, {0, 0, 0}, {1, 1, 1}};
+    return {Gx, Gy};
+}
+
+std::pair<Kernel, Kernel> ScharrFilter::getKernels() {
+    Kernel Gx = {{-3, 0, 3}, {-10, 0, 10}, {-3, 0, 3}};
+    Kernel Gy = {{-3, -10, -3}, {0, 0, 0}, {3, 10, 3}};
+    return {Gx, Gy};
+}
+
+std::pair<Kernel, Kernel> RobertsCrossFilter::getKernels() {
+    Kernel G1 = {{1, 0}, {0, -1}};
+    Kernel G2 = {{0, 1}, {-1, 0}};
+    return {G1, G2};
+}
+
+Image Filter::applySobelFilter() {
+    SobelFilter sobel;
+    return sobel.apply(image_);
+}
+
+Image Filter::applyPrewittFilter() {
+    PrewittFilter prewitt;
+    return prewitt.apply(image_);
+}
+
+Image Filter::applyScharrFilter() {
+    ScharrFilter scharr;
+    return scharr.apply(image_);
+}
+
+Image Filter::applyRobertsCrossFilter() {
+    RobertsCrossFilter roberts;
+    return roberts.apply(image_);
 }
