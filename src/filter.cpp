@@ -267,9 +267,53 @@ Image Filter::applySaltPepperNoise(double noiseDensity) {
     return newImage;
 }
 
-Image Filter::applyBoxBlur() {
-    return image_; // TODO: Implement box blur
-}
+Image Filter::applyBoxBlur(int kernelSize) {
+    std::cout << "Applying box blur with kernel size: " << kernelSize << std::endl;
+
+    int width = image_.getWidth();
+    int height = image_.getHeight();
+    int channels = image_.getChannels();
+    unsigned char* oldData = image_.getData();
+    int imageSize = width * height * channels;
+
+    // Create a new buffer for the blurred image data.
+    unsigned char* newData = new unsigned char[imageSize];
+    std::memset(newData, 0, imageSize);
+
+    // Calculate the kernel radius.
+    int radius = kernelSize / 2;
+
+
+    // Iterate through each pixel.
+    for (int y = 0; y < height; ++y) {
+        for (int x = 0; x < width; ++x) {
+            for (int c = 0; c < channels; ++c) {
+                // Calculate the sum of neighboring pixels.
+                int sum = 0;
+                int count = 0;
+
+                // Iterate through the kernel.
+                for (int ky = -radius; ky <= radius; ++ky) {
+                    for (int kx = -radius; kx <= radius; ++kx) {
+                        int nx = x + kx;
+                        int ny = y + ky;
+
+                        // Check if the neighbor is within the image bounds.
+                        if (nx >= 0 && nx < width && ny >= 0 && ny < height) {
+                            sum += oldData[(ny * width + nx) * channels + c];
+                            count++;
+                        }
+                    }
+                }
+                // Calculate the average and set the new pixel value.
+                newData[(y * width + x) * channels + c] = static_cast<unsigned char>(sum / count);
+            }
+            }
+        }
+        Image newImage(newData, width, height, channels);
+        return newImage;
+    }
+
 
 Image Filter::applyGaussianBlur(double sigma) {
     return image_; // TODO: Implement Gaussian blur

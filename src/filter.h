@@ -29,7 +29,7 @@ public:
     Image applyHistogramEqualization();
     Image applyThresholding(int threshold);
     Image applySaltPepperNoise(double noiseDensity);
-    Image applyBoxBlur();
+    Image applyBoxBlur(int kernelSize);
     Image applyGaussianBlur(double sigma);
     Image applyMedianBlur(int kernelSize);
     Image applySharpening();
