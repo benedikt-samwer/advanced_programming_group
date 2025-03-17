@@ -60,7 +60,36 @@ Image Filter::applyThresholding(int threshold) {
 }
 
 Image Filter::applySaltPepperNoise(double noiseDensity) {
-    return image_; // TODO: Implement salt & pepper noise
+    std::cout << "Applying salt and pepper noise with density: " << noiseDensity << std::endl;
+
+    int width = image_.getWidth();
+    int height = image_.getHeight();
+    int channels = image_.getChannels();
+    unsigned char* oldData = image_.getData();
+    int imageSize = width * height * channels; // calculate number of pixels
+
+    // Create a copy of the original image data to modify.
+    unsigned char* newData = new unsigned char[imageSize];
+    std::memcpy(newData, oldData, imageSize);
+
+    //Calculate the number of pixels to add noise to (should be integer)
+    int noisePixels = static_cast<int>(width * height * noiseDensity);
+    std::srand(std::time(0)); // Seed the random number generator
+
+    for (int i = 0; i < noisePixels; ++i) {
+        int pixelIndex = std::rand() % (width * height);
+        int channelIndex = pixelIndex * channels;
+
+        unsigned char noiseValue = std::rand() % 2 == 0 ? 0 : 255;
+
+        for (int c = 0; c < channels; ++c) {
+            newData[channelIndex + c] = noiseValue;
+        }
+    }
+
+    // Create and return a new Image object with the noise applied.
+    Image newImage(newData, width, height, channels);
+    return newImage;
 }
 
 Image Filter::applyBoxBlur() {
