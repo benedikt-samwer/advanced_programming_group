@@ -46,6 +46,8 @@ Image Filter::grayscale() {
 
     // Create and return a new Image object with 1 channel
     Image newImage(newData, width, height, 1);
+    delete[] newData;
+    newData = nullptr;
     return newImage;
 }
 
@@ -71,6 +73,7 @@ Image Filter::applyBrightness(int brightness) {
         std::cerr << "Error: Brightness value " << brightness << " is out of range [-255, 255]. Returning original image.\n";
         Image result(newData, width, height, channels);
         delete[] newData;
+        newData = nullptr;
         return image_;
     } else if (brightness == -999) {
         // Auto-adjust: Compute the offset to set average brightness to 128
@@ -96,6 +99,7 @@ Image Filter::applyBrightness(int brightness) {
     // Create and return the new image
     Image result(newData, width, height, channels);
     delete[] newData; // Clean up since Image constructor copies the data
+    newData = nullptr;
     return result;
 }
 
@@ -146,6 +150,7 @@ Image Filter::applyHistogramEqualization() {
             std::cerr << "Warning: All pixels have the same value; equalization skipped.\n";
             Image result(newData, width, height, channels);
             delete[] newData;
+            newData = nullptr;
             return image_;
         }
 
@@ -200,6 +205,7 @@ Image Filter::applyHistogramEqualization() {
             std::cerr << "Warning: All V values are the same; equalization skipped.\n";
             Image result(newData, width, height, channels);
             delete[] newData;
+            newData = nullptr;
             return image_;
         }
 
@@ -227,6 +233,7 @@ Image Filter::applyHistogramEqualization() {
     // Return the new image
     Image result(newData, width, height, channels);
     delete[] newData;
+    newData = nullptr;
     return result;
 }
 
@@ -298,11 +305,13 @@ Image Filter::applyThresholding(int threshold) {
         Image finalImage = thresholdedHSV.fromHSV();
 
         delete[] newData; // Free memory
+        newData = nullptr;
         return finalImage;
     }
 
     Image finalImage(newData, width, height, channels);
     delete[] newData; // Free memory
+    newData = nullptr;
     return finalImage;    
 }
 
@@ -450,6 +459,7 @@ Image Filter::applyBoxBlur(int kernelSize) {
         Image newImage(newData, width, height, channels);
         //
         delete[] newData;
+        newData = nullptr;
         return newImage;
     }
 
@@ -553,6 +563,7 @@ Image Filter::applySharpening() {
     // Return the sharpened image
     Image sharpenedImage(newData, width, height, channels);
     delete[] newData; // Clean up since Image constructor copies the data
+    newData = nullptr;
     return sharpenedImage;
 }
 
@@ -592,6 +603,7 @@ Image EdgeDetectionFilter::apply(const Image& img, FilterType type) {
 
     // Clean up the temporary array since Image makes its own copy
     delete[] outData;
+    outData = nullptr;
 
     return output;
 }
@@ -643,6 +655,7 @@ Image EdgeDetectionFilter::grayscale(const Image& img) {
 
     // Clean up the temporary buffer
     delete[] grayData;
+    grayData = nullptr;
 
     return grayImg;
 }
