@@ -237,8 +237,9 @@ Image Filter::applyHistogramEqualization() {
     return result;
 }
 
-Image Filter::applyThresholding(int threshold) {
-    std::cout << "Applying thresholding with threshold: " << threshold << "..." << std::endl;
+Image Filter::applyThresholding(int threshold, const std::string& colorSpace) {
+    std::cout << "Applying thresholding with threshold: " << threshold 
+              << " using " << colorSpace << " color space..." << std::endl;
 
     int width = image_.getWidth();
     int height = image_.getHeight();
@@ -252,7 +253,7 @@ Image Filter::applyThresholding(int threshold) {
     // Allocate new buffer for the thresholded image
     unsigned char* newData = new unsigned char[width * height * channels];
 
-    // Detect if the image is already grayscale (i.e., all three channels are the same)
+    // Detect if the image is grayscale (i.e., all three channels are the same)
     bool isGrayscale = true;
     unsigned char* imageData = image_.getData();
     for (int i = 0; i < width * height; i++) {
@@ -281,38 +282,37 @@ Image Filter::applyThresholding(int threshold) {
             }
         }
     } else {
-        // Convert image to HSV
-        Image hsvImage = image_.toHSV();
-        unsigned char* hsvData = hsvImage.getData();
+        Image convertedImage = (colorSpace == "HSL") ? image_.toHSL() : image_.toHSV();
+
+        unsigned char* convertedData = convertedImage.getData();
 
         for (int i = 0; i < width * height; i++) {
             int index = i * channels;
-            unsigned char v = hsvData[index + 2];  // Brightness channel
+            
+            unsigned char lum_or_val = (colorSpace == "HSL") ? convertedData[index + 2] : convertedData[index + 2];  
+            unsigned char newVal = (lum_or_val >= threshold) ? 255 : 0;
 
-            unsigned char newV = (v >= threshold) ? 255 : 0;
-
-            newData[index] = hsvData[index];   // Keep H
-            newData[index + 1] = 0;            // Set S to 0 for a pure black & white effect
-            newData[index + 2] = newV;         // Apply threshold to V
+            // Keep the hue and set saturation to 0 for a black & white effect
+            newData[index] = convertedData[index];  // Keep H
+            newData[index + 1] = 0;                 // Set S to 0
+            newData[index + 2] = newVal;            // Apply threshold
 
             if (channels == 4) {
-                newData[index + 3] = hsvData[index + 3]; // Preserve alpha
+                newData[index + 3] = convertedData[index + 3]; // Preserve alpha
             }
         }
 
         // Convert back to RGB
-        Image thresholdedHSV(newData, width, height, channels);
-        Image finalImage = thresholdedHSV.fromHSV();
+        Image thresholdedImage(newData, width, height, channels);
+        Image finalImage = (colorSpace == "HSL") ? thresholdedImage.fromHSL() : thresholdedImage.fromHSV();
 
-        delete[] newData; // Free memory
-        newData = nullptr;
+        delete[] newData; // Free allocated memory
         return finalImage;
     }
 
     Image finalImage(newData, width, height, channels);
-    delete[] newData; // Free memory
-    newData = nullptr;
-    return finalImage;    
+    delete[] newData; // Free allocated memory
+    return finalImage;
 }
 
 

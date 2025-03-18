@@ -24,6 +24,10 @@ public:
     static void HSVtoRGB(float h, float s, float v, unsigned char &r, unsigned char &g, unsigned char &b);
     Image toHSV() const;
     Image fromHSV() const;
+    static void RGBtoHSL(unsigned char r, unsigned char g, unsigned char b, float &h, float &s, float &v);
+    static void HSLtoRGB(float h, float s, float v, unsigned char &r, unsigned char &g, unsigned char &b);
+    Image toHSL() const;
+    Image fromHSL() const;
 
 private:
     unsigned char* data_;

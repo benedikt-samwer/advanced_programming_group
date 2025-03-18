@@ -27,7 +27,7 @@ public:
     Image grayscale();
     Image applyBrightness(int brightness);
     Image applyHistogramEqualization();
-    Image applyThresholding(int threshold);
+    Image applyThresholding(int threshold, const std::string& colorSpace = "HSV");
     Image applySaltPepperNoise(double noiseDensity);
     Image applyBoxBlur(int kernelSize);
     Image applyGaussianBlur(int kernelSize, double sigma = 2.0);
