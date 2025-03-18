@@ -395,9 +395,8 @@ Image Filter::applyBoxBlur(int kernelSize) {
         Image newImage(newData, width, height, channels);
         return newImage;
     }
-
-
-    Image Filter::applyGaussianBlur(int kernelSize, double sigma) {
+    
+Image Filter::applyGaussianBlur(int kernelSize, double sigma) {
         //
         if (kernelSize % 2 == 0) {
             kernelSize += 1;
