@@ -31,8 +31,9 @@ file(GLOB_RECURSE HEADER_FILES ${CMAKE_SOURCE_DIR}/src/*.h)
 
 add_executable(APImageFilters
     src/main.cpp
-    #src/Filter.cpp
-    #src/Image.cpp
+    src/filter.cpp
+    src/image.cpp
+    src/stb_image.cpp
     #src/Projection.cpp
     #src/Slice.cpp
     #src/Volume.cpp
