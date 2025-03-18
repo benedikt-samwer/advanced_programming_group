@@ -26,31 +26,18 @@ set(CMAKE_CXX_STANDARD_REQUIRED True)
 # Include directories
 include_directories(${CMAKE_SOURCE_DIR}/src)
 
-# Find OpenCV
-find_package(OpenCV REQUIRED)
-include_directories(${OpenCV_INCLUDE_DIRS})
-
 # Add the executable
 file(GLOB_RECURSE HEADER_FILES ${CMAKE_SOURCE_DIR}/src/*.h)
 
 add_executable(APImageFilters
     src/main.cpp
-    src/filter.cpp
-    src/image.cpp
-    src/stb_image.cpp
+    #src/Filter.cpp
+    #src/Image.cpp
+    #src/Projection.cpp
+    #src/Slice.cpp
+    #src/Volume.cpp
     ${HEADER_FILES}
 )
-
-# Add the compare_sharpening executable
-add_executable(compare_sharpening
-    src/compare_sharpening.cpp
-    src/filter.cpp
-    src/image.cpp
-    ${HEADER_FILES}
-)
-
-# Link OpenCV libraries to the comparison executable
-target_link_libraries(compare_sharpening ${OpenCV_LIBS})
 
 # Enable testing
 include(CTest)
