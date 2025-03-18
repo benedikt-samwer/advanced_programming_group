@@ -1,127 +1,305 @@
-// #define STB_IMAGE_IMPLEMENTATION
-#include "stb_image.h"
-// #define STB_IMAGE_WRITE_IMPLEMENTATION
-#include "stb_image_write.h"
-
-#include <iostream>
-#include <string>
 #include "image.h"
-#include "filter.h"
+#include <algorithm>
+#include <cmath>
+#include <cstring>
 
-// Helper function to validate image loading
-bool isValidImage(unsigned char* data) {
-    return data != nullptr;
+// Constructor
+Image::Image(unsigned char* data, int width, int height, int channels)
+    : width_(width), height_(height), channels_(channels) {
+    int size = width * height * channels;
+    data_ = new unsigned char[size];
+    std::memcpy(data_, data, size);
 }
 
-int main(int argc, char* argv[]) {
-    if (argc < 3) {
-        std::cerr << "Usage:\n"
-                  << "  For image: ./APImageFilters -i <input.png> [options...] <output.png>\n"
-                  << "  For volume: ./APImageFilters -d <volume_dir> [options...] <output.png>\n";
-        return 1;
+// Copy Constructor
+Image::Image(const Image& other)
+    : width_(other.width_), height_(other.height_), channels_(other.channels_) {
+    int size = width_ * height_ * channels_;
+    data_ = new unsigned char[size];
+    std::memcpy(data_, other.data_, size);
+}
+
+// Assignment Operator
+Image& Image::operator=(const Image& other) {
+    if (this != &other) {
+        delete[] data_;
+        width_ = other.width_;
+        height_ = other.height_;
+        channels_ = other.channels_;
+        int size = width_ * height_ * channels_;
+        data_ = new unsigned char[size];
+        std::memcpy(data_, other.data_, size);
     }
+    return *this;
+}
 
-    std::string firstArg = argv[1];
-    bool isImage = false;
-    std::string inputPath;
-    std::string outputFile = argv[argc - 1];
+// Destructor
+Image::~Image() {
+    delete[] data_;
+}
 
-    if (firstArg == "-i" || firstArg == "--input") {
-        if (argc < 4) {
-            std::cerr << "Error: Missing input image after '-i'\n";
-            return 1;
-        }
-        inputPath = argv[2];
-        isImage = true;
+// Getters
+unsigned char* Image::getData() const { return data_; }
+int Image::getWidth() const { return width_; }
+int Image::getHeight() const { return height_; }
+int Image::getChannels() const { return channels_; }
+
+// Convert an RGB triplet to HSV.
+// Input r, g, b are in [0, 255].
+// Output: h in [0,360), s and v in [0,1].
+void Image::RGBtoHSV(unsigned char r, unsigned char g, unsigned char b, float &h, float &s, float &v) {
+    // Normalize to [0,1]
+    float r_norm = r / 255.f;
+    float g_norm = g / 255.f;
+    float b_norm = b / 255.f;
+
+    // Compute max, min and the difference
+    float max_val = std::max({ r_norm, g_norm, b_norm });
+    float min_val = std::min({ r_norm, g_norm, b_norm });
+    float delta = max_val - min_val;
+
+    // Value is the maximum channel value
+    v = max_val;
+
+    // Saturation calculation (avoid division by zero)
+    s = (max_val == 0) ? 0 : delta / max_val;
+
+    // Hue calculation
+    if (delta == 0) {
+        h = 0; // Undefined hue for grayscale; conventionally set to 0.
     } else {
-        std::cerr << "Error: First option must be '-i'.\n";
-        return 1;
+        if (max_val == r_norm)
+            h = 60.f * fmod(((g_norm - b_norm) / delta), 6.f);
+        else if (max_val == g_norm)
+            h = 60.f * (((b_norm - r_norm) / delta) + 2.f);
+        else // max_val == b_norm
+            h = 60.f * (((r_norm - g_norm) / delta) + 4.f);
+
+        if (h < 0)
+            h += 360.f;
+    }
+}
+
+// Convert an HSV triplet to RGB.
+// Input: h in [0,360), s and v in [0,1].
+// Output r, g, b are in [0,255].
+void Image::HSVtoRGB(float h, float s, float v, unsigned char &r, unsigned char &g, unsigned char &b) {
+    float c = v * s;              // Chroma
+    float h_prime = h / 60.f;
+    float x = c * (1 - fabs(fmod(h_prime, 2) - 1));
+    float r1, g1, b1;
+
+    if (h_prime >= 0 && h_prime < 1) {
+        r1 = c; g1 = x; b1 = 0;
+    } else if (h_prime >= 1 && h_prime < 2) {
+        r1 = x; g1 = c; b1 = 0;
+    } else if (h_prime >= 2 && h_prime < 3) {
+        r1 = 0; g1 = c; b1 = x;
+    } else if (h_prime >= 3 && h_prime < 4) {
+        r1 = 0; g1 = x; b1 = c;
+    } else if (h_prime >= 4 && h_prime < 5) {
+        r1 = x; g1 = 0; b1 = c;
+    } else if (h_prime >= 5 && h_prime < 6) {
+        r1 = c; g1 = 0; b1 = x;
+    } else {
+        r1 = 0; g1 = 0; b1 = 0;
     }
 
-    // Load image
-    int width, height, channels;
-    unsigned char* imageData = stbi_load(inputPath.c_str(), &width, &height, &channels, 0);
-    if (!isValidImage(imageData)) {
-        std::cerr << "Error loading image: " << inputPath << std::endl;
-        return 1;
+    float m = v - c;
+    r = static_cast<unsigned char>(std::round((r1 + m) * 255));
+    g = static_cast<unsigned char>(std::round((g1 + m) * 255));
+    b = static_cast<unsigned char>(std::round((b1 + m) * 255));
+}
+
+Image Image::toHSV() const {
+    if (channels_ < 3) {
+        std::cerr << "Error: Image does not have enough color channels for HSV conversion!" << std::endl;
+        return *this;
     }
 
-    Image image(imageData, width, height, channels);
-    Filter filter(image);
+    int imageSize = width_ * height_ * channels_;
+    unsigned char* hsvData = new unsigned char[imageSize];
 
-    // Parse filter options
-    bool doGreyscale = false;
-    bool doBrightness = false;
-    int brightnessValue = 0;
-    bool doBlur = false;
-    std::string blurType;
-    int kernelSize = 3;
-    double sigma = 1.0;
-    bool doEdge = false;
-    std::string edgeType;
-    bool doSharpen = false;
-    bool doHistogram = false;
+    for (int i = 0; i < width_ * height_; i++) {
+        int index = i * channels_;
 
-    for (int i = 3; i < (argc - 1); ++i) {
-        std::string arg = argv[i];
-        if (arg == "-g" || arg == "--greyscale") {
-            doGreyscale = true;
-        } else if ((arg == "-b" || arg == "--brightness") && i + 1 < (argc - 1)) {
-            brightnessValue = std::stoi(argv[++i]);
-            doBrightness = true;
-        } else if ((arg == "-r" || arg == "--blur") && i + 1 < (argc - 1)) {
-            blurType = argv[++i];
-            doBlur = true;
-            if (blurType == "Gaussian" && i + 2 < (argc - 1)) {
-                kernelSize = std::stoi(argv[++i]);
-                sigma = std::stod(argv[++i]);
-            } else if ((blurType == "Box" || blurType == "Median") && i + 1 < (argc - 1)) {
-                kernelSize = std::stoi(argv[++i]);
-            }
-        } else if ((arg == "-e" || arg == "--edge") && i + 1 < (argc - 1)) {
-            edgeType = argv[++i];
-            doEdge = true;
-        } else if (arg == "-p" || arg == "--sharpen") {
-            doSharpen = true;
-        } else if (arg == "-h" || arg == "--histogram") {
-            doHistogram = true;
+        unsigned char r = data_[index];
+        unsigned char g = data_[index + 1];
+        unsigned char b = data_[index + 2];
+
+        float h, s, v;
+        RGBtoHSV(r, g, b, h, s, v);
+
+        hsvData[index] = static_cast<unsigned char>(h / 360.0f * 255);  // Scale H to [0,255]
+        hsvData[index + 1] = static_cast<unsigned char>(s * 255);       // Scale S to [0,255]
+        hsvData[index + 2] = static_cast<unsigned char>(v * 255);       // Scale V to [0,255]
+
+        if (channels_ == 4) {
+            hsvData[index + 3] = data_[index + 3];  // Preserve alpha
         }
     }
 
-    // Apply filters
-    if (doGreyscale) {
-        std::cout << "Applying greyscale" << std::endl;
-        image = filter.grayscale();
-    }
-    if (doBrightness) {
-        std::cout << "Applying brightness = " << brightnessValue << std::endl;
-        image = filter.applyBrightness(brightnessValue);
-    }
-    if (doBlur) {
-        std::cout << "Applying blur: " << blurType << std::endl;
-        image = filter.applyBoxBlur(kernelSize); // Adjust based on filter.h
-    }
-    if (doEdge) {
-        std::cout << "Applying edge detection: " << edgeType << std::endl;
-        image = filter.applySobelFilter(); // Adjust based on available functions
-    }
-    if (doSharpen) {
-        std::cout << "Applying sharpening" << std::endl;
-        image = filter.applySharpening();
-    }
-    if (doHistogram) {
-        std::cout << "Applying histogram equalization" << std::endl;
-        image = filter.applyHistogramEqualization();
+    return Image(hsvData, width_, height_, channels_);
+}
+
+
+Image Image::fromHSV() const {
+    if (channels_ < 3) {
+        std::cerr << "Error: Image does not have enough color channels for RGB conversion!" << std::endl;
+        return *this;
     }
 
-    // Save the output image
-    if (!stbi_write_png(outputFile.c_str(), image.getWidth(), image.getHeight(), image.getChannels(), image.getData(), image.getWidth() * image.getChannels())) {
-        std::cerr << "Error writing output image: " << outputFile << std::endl;
-        stbi_image_free(imageData);
-        return 1;
+    int imageSize = width_ * height_ * channels_;
+    unsigned char* rgbData = new unsigned char[imageSize];
+
+    for (int i = 0; i < width_ * height_; i++) {
+        int index = i * channels_;
+
+        float h = (data_[index] / 255.0f) * 360.0f;  // Convert H back to [0,360)
+        float s = data_[index + 1] / 255.0f;         // Convert S back to [0,1]
+        float v = data_[index + 2] / 255.0f;         // Convert V back to [0,1]
+
+        unsigned char r, g, b;
+        HSVtoRGB(h, s, v, r, g, b);
+
+        rgbData[index] = r;
+        rgbData[index + 1] = g;
+        rgbData[index + 2] = b;
+
+        if (channels_ == 4) {
+            rgbData[index + 3] = data_[index + 3];  // Preserve alpha
+        }
     }
 
-    std::cout << "Wrote output image: " << outputFile << std::endl;
-    stbi_image_free(imageData);
-    return 0;
+    return Image(rgbData, width_, height_, channels_);
+}
+
+// Convert an RGB triplet to HSL.
+// Input r, g, b are in [0, 255].
+// Output: h in [0,360), s and l in [0,1].
+void Image::RGBtoHSL(unsigned char r, unsigned char g, unsigned char b, float &h, float &s, float &l) {
+    // Normalize RGB values to [0,1]
+    float r_norm = r / 255.f;
+    float g_norm = g / 255.f;
+    float b_norm = b / 255.f;
+
+    // Compute max, min, and Lightness
+    float max_val = std::max({r_norm, g_norm, b_norm});
+    float min_val = std::min({r_norm, g_norm, b_norm});
+    float delta = max_val - min_val;
+
+    // Compute Lightness
+    l = (max_val + min_val) / 2.f;
+
+    // Compute Saturation
+    if (delta == 0) {
+        s = 0;  // Grayscale
+        h = 0;  // Undefined hue, set to 0 by convention
+    } else {
+        s = (l > 0.5f) ? delta / (2.f - max_val - min_val) : delta / (max_val + min_val);
+
+        // Compute Hue
+        if (max_val == r_norm)
+            h = 60.f * fmod(((g_norm - b_norm) / delta), 6.f);
+        else if (max_val == g_norm)
+            h = 60.f * (((b_norm - r_norm) / delta) + 2.f);
+        else  // max_val == b_norm
+            h = 60.f * (((r_norm - g_norm) / delta) + 4.f);
+
+        if (h < 0)
+            h += 360.f;
+    }
+}
+
+// Convert an HSL triplet to RGB.
+// Input: h in [0,360), s and l in [0,1].
+// Output r, g, b are in [0,255].
+void Image::HSLtoRGB(float h, float s, float l, unsigned char &r, unsigned char &g, unsigned char &b) {
+    float c = (1 - fabs(2 * l - 1)) * s; // Chroma
+    float h_prime = h / 60.f;
+    float x = c * (1 - fabs(fmod(h_prime, 2) - 1));
+
+    float r1, g1, b1;
+    if (h_prime >= 0 && h_prime < 1) {
+        r1 = c; g1 = x; b1 = 0;
+    } else if (h_prime >= 1 && h_prime < 2) {
+        r1 = x; g1 = c; b1 = 0;
+    } else if (h_prime >= 2 && h_prime < 3) {
+        r1 = 0; g1 = c; b1 = x;
+    } else if (h_prime >= 3 && h_prime < 4) {
+        r1 = 0; g1 = x; b1 = c;
+    } else if (h_prime >= 4 && h_prime < 5) {
+        r1 = x; g1 = 0; b1 = c;
+    } else if (h_prime >= 5 && h_prime < 6) {
+        r1 = c; g1 = 0; b1 = x;
+    } else {
+        r1 = 0; g1 = 0; b1 = 0;
+    }
+
+    float m = l - c / 2.f;
+    r = static_cast<unsigned char>(std::round((r1 + m) * 255));
+    g = static_cast<unsigned char>(std::round((g1 + m) * 255));
+    b = static_cast<unsigned char>(std::round((b1 + m) * 255));
+}
+
+Image Image::toHSL() const {
+    if (channels_ < 3) {
+        std::cerr << "Error: Image does not have enough color channels for HSL conversion!" << std::endl;
+        return *this;
+    }
+
+    int imageSize = width_ * height_ * channels_;
+    unsigned char* hslData = new unsigned char[imageSize];
+
+    for (int i = 0; i < width_ * height_; i++) {
+        int index = i * channels_;
+
+        unsigned char r = data_[index];
+        unsigned char g = data_[index + 1];
+        unsigned char b = data_[index + 2];
+
+        float h, s, l;
+        RGBtoHSL(r, g, b, h, s, l);
+
+        hslData[index] = static_cast<unsigned char>(h / 360.0f * 255);  // Scale H to [0,255]
+        hslData[index + 1] = static_cast<unsigned char>(s * 255);       // Scale S to [0,255]
+        hslData[index + 2] = static_cast<unsigned char>(l * 255);       // Scale L to [0,255]
+
+        if (channels_ == 4) {
+            hslData[index + 3] = data_[index + 3];  // Preserve alpha
+        }
+    }
+
+    return Image(hslData, width_, height_, channels_);
+}
+
+Image Image::fromHSL() const {
+    if (channels_ < 3) {
+        std::cerr << "Error: Image does not have enough color channels for RGB conversion!" << std::endl;
+        return *this;
+    }
+
+    int imageSize = width_ * height_ * channels_;
+    unsigned char* rgbData = new unsigned char[imageSize];
+
+    for (int i = 0; i < width_ * height_; i++) {
+        int index = i * channels_;
+
+        float h = (data_[index] / 255.0f) * 360.0f;  // Convert H back to [0,360)
+        float s = data_[index + 1] / 255.0f;         // Convert S back to [0,1]
+        float l = data_[index + 2] / 255.0f;         // Convert L back to [0,1]
+
+        unsigned char r, g, b;
+        HSLtoRGB(h, s, l, r, g, b);
+
+        rgbData[index] = r;
+        rgbData[index + 1] = g;
+        rgbData[index + 2] = b;
+
+        if (channels_ == 4) {
+            rgbData[index + 3] = data_[index + 3];  // Preserve alpha
+        }
+    }
+
+    return Image(rgbData, width_, height_, channels_);
 }

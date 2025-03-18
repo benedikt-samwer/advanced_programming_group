@@ -11,8 +11,6 @@ Filter::Filter(const Image& image) : image_(image) {}
 // Destructor.
 Filter::~Filter() {}
 
-// Stub implementations for each filter.
-// Returns a copy of the original image to ensure proper function calls.
 Image Filter::grayscale() {
     std::cout << "Applying grayscale filter..." << std::endl;
 
@@ -45,10 +43,8 @@ Image Filter::grayscale() {
     }
 
     // Create and return a new Image object with 1 channel
-    Image newImage(newData, width, height, 1);
-    delete[] newData;
-    newData = nullptr;
-    return newImage;
+    // Do not delete newData; let Image manage it
+    return Image(newData, width, height, 1);
 }
 
 Image Filter::applyBrightness(int brightness) {
@@ -330,7 +326,7 @@ Image Filter::applySaltPepperNoise(double noiseDensity) {
     std::memcpy(newData, oldData, imageSize);
 
     //Calculate the number of pixels to add noise to (should be integer)
-    int noisePixels = static_cast<int>(width * height * noiseDensity);
+    int noisePixels = static_cast<int>(width * height * noiseDensity/100.0);
     std::srand(std::time(0)); // Seed the random number generator
 
     for (int i = 0; i < noisePixels; ++i) {
@@ -693,3 +689,6 @@ Image Filter::applyRobertsCrossFilter() {
     EdgeDetectionFilter filter;
     return filter.apply(image_, EdgeDetectionFilter::FilterType::RobertsCross);
 }
+
+
+

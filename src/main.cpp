@@ -1,14 +1,13 @@
-#define STB_IMAGE_IMPLEMENTATION
-#include "stb_image.h"
-#define STB_IMAGE_WRITE_IMPLEMENTATION
-#include "stb_image_write.h"
-#include "filter.h"
-
 #include <iostream>
 #include <string>
 #include <vector>
 #include <algorithm>
 #include <filesystem>
+
+#include "stb_image.h"
+#include "stb_image_write.h"
+#include "image.h"
+#include "filter.h"
 
 namespace fs = std::filesystem;
 
@@ -19,10 +18,6 @@ std::string getImagePath(const std::string& input) {
     std::string imagesPath = "Images/" + input;
     if (fs::exists(imagesPath)) return imagesPath;
     return "";
-}
-
-inline unsigned char clampToByte(int x) {
-    return static_cast<unsigned char>(std::max(0, std::min(255, x)));
 }
 
 int main(int argc, char* argv[]) {
@@ -37,72 +32,147 @@ int main(int argc, char* argv[]) {
         std::cerr << "Error: File '" << argv[2] << "' not found.\n";
         return 1;
     }
-    
     std::string outputFile = argv[argc - 1];
-    
+
+    // Flags and parameters
     bool doGreyscale = false, doBrightness = false, doHistogram = false, doThreshold = false;
-    bool doSaltPepper = false, doBlur = false;
+    bool doSaltPepper = false, doBlur = false, doEdge = false, doSharpen = false;
     int brightnessValue = 0, thresholdValue = 128, blurKernelSize = 3;
     double saltPepperAmt = 0.0, blurSigma = 1.0;
+    std::string thresholdColorSpace = "HSV", blurType = "", edgeType = "";
 
-    for (int i = 3; i < (argc - 1); ++i) {
+    // Parse arguments
+    int i = 3;
+    while (i < argc - 1) {
         std::string arg = argv[i];
-        if (arg == "-g") doGreyscale = true;
-        else if (arg == "-b" && i + 1 < (argc - 1)) brightnessValue = std::stoi(argv[++i]), doBrightness = true;
-        else if (arg == "-h") doHistogram = true;
-        else if (arg == "-t" && i + 1 < (argc - 1)) thresholdValue = std::stoi(argv[++i]), doThreshold = true;
-        else if (arg == "-n" && i + 1 < (argc - 1)) saltPepperAmt = std::stod(argv[++i]), doSaltPepper = true;
-        else if (arg == "-r" && i + 2 < (argc - 1)) {
-            blurKernelSize = std::stoi(argv[++i]);
-            blurSigma = std::stod(argv[++i]);
-            doBlur = true;
+        if (arg == "-g" || arg == "--greyscale") { doGreyscale = true; i++; }
+        else if (arg == "-b" || arg == "--brightness") {
+            if (i + 1 < argc - 1) { brightnessValue = std::stoi(argv[++i]); doBrightness = true; i++; }
+            else { std::cerr << "Error: " << arg << " requires value\n"; return 1; }
         }
+        else if (arg == "-h" || arg == "--histogram") { doHistogram = true; i += (i + 1 < argc - 1 && argv[i + 1][0] != '-') ? 2 : 1; }
+
+        else if (arg == "-t" || arg == "--threshold") {
+            if (i + 1 < argc - 1) {
+                thresholdValue = std::stoi(argv[i + 1]);
+                doThreshold = true;
+                if (i + 2 < argc - 1 && argv[i + 2][0] != '-' && argv[i + 2] != outputFile) {
+                    thresholdColorSpace = argv[i + 2];
+                    i += 3;
+                } else {
+                    i += 2;
+                }
+            } else {
+                std::cerr << "Error: " << arg << " requires a value\n";
+                return 1;
+            }
+        }
+
+        else if (arg == "-n" || arg == "--saltpepper" || arg == "-s") {
+            if (i + 1 < argc - 1) {
+                saltPepperAmt = std::stod(argv[i + 1]);
+                doSaltPepper = true;
+                i += 2;
+            } else {
+                std::cerr << "Error: " << arg << " requires a noise amount\n";
+                return 1;
+            }
+        }
+        else if (arg == "-r" || arg == "--blur") {
+            if (i + 1 < argc - 1) {
+                blurType = argv[++i];
+                if (blurType == "Gaussian" && i + 2 < argc - 1) {
+                    blurKernelSize = std::stoi(argv[++i]);
+                    blurSigma = std::stod(argv[++i]);
+                    doBlur = true; i++;
+                } else if ((blurType == "Box" || blurType == "Median") && i + 1 < argc - 1) {
+                    blurKernelSize = std::stoi(argv[++i]);
+                    doBlur = true; i++;
+                } else { std::cerr << "Error: Invalid blur parameters\n"; return 1; }
+            } else { std::cerr << "Error: " << arg << " requires type\n"; return 1; }
+        }
+        else if (arg == "-e" || arg == "--edge") {
+            if (i + 1 < argc - 1) { edgeType = argv[++i]; doEdge = true; i++; }
+            else { std::cerr << "Error: " << arg << " requires type\n"; return 1; }
+        }
+        else if (arg == "-p" || arg == "--sharpen") { doSharpen = true; i++; }
+        else { std::cerr << "Error: Unknown option " << arg << "\n"; return 1; }
     }
 
-    int w, h, c;
-    unsigned char* data = stbi_load(inputPath.c_str(), &w, &h, &c, 0);
+    // Load image
+    int width, height, channels;
+    unsigned char* data = stbi_load(inputPath.c_str(), &width, &height, &channels, 0);
     if (!data) {
-        std::cerr << "Error loading image: " << inputPath << std::endl;
+        std::cerr << "Error loading image: " << inputPath << "\n";
         return 1;
     }
 
-    Image image(data, w, h, c);
+    Image image(data, width, height, channels);
     Filter filter(image);
-    Image processedImage = image;
+    Image processedImage = image; // Initial copy
 
     if (doBrightness) {
-        std::cout << "Applying brightness: " << brightnessValue << std::endl;
         processedImage = filter.applyBrightness(brightnessValue);
+        filter = Filter(processedImage); // reinitialize filter with updated image
     }
     if (doGreyscale) {
-        std::cout << "Applying grayscale" << std::endl;
-        processedImage = Filter(processedImage).grayscale();
+        processedImage = filter.grayscale();
+        filter = Filter(processedImage); // update filter with greyscaled image
     }
     if (doHistogram) {
-        std::cout << "Applying histogram equalization" << std::endl;
-        processedImage = Filter(processedImage).applyHistogramEqualization();
+        processedImage = filter.applyHistogramEqualization();
+        filter = Filter(processedImage);
     }
     if (doThreshold) {
-        std::cout << "Applying thresholding: " << thresholdValue << std::endl;
-        processedImage = Filter(processedImage).applyThresholding(thresholdValue, "HSV");
+        processedImage = filter.applyThresholding(thresholdValue, thresholdColorSpace);
+        filter = Filter(processedImage);
     }
     if (doSaltPepper) {
-        std::cout << "Applying salt and pepper noise: " << saltPepperAmt << " %" << std::endl;
-        processedImage = Filter(processedImage).applySaltPepperNoise(saltPepperAmt);
+        processedImage = filter.applySaltPepperNoise(saltPepperAmt);
+        filter = Filter(processedImage);
     }
     if (doBlur) {
-        std::cout << "Applying Gaussian blur: Kernel=" << blurKernelSize << ", Sigma=" << blurSigma << std::endl;
-        processedImage = Filter(processedImage).applyGaussianBlur(blurKernelSize, blurSigma);
+        if (blurType == "Gaussian")
+            processedImage = filter.applyGaussianBlur(blurKernelSize, blurSigma);
+        else if (blurType == "Box")
+            processedImage = filter.applyBoxBlur(blurKernelSize);
+        else if (blurType == "Median")
+            processedImage = filter.applyMedianBlur(blurKernelSize);
+        filter = Filter(processedImage);
+    }
+    if (doEdge) {
+        std::string edgeTypeLower = edgeType;
+        std::transform(edgeTypeLower.begin(), edgeTypeLower.end(), edgeTypeLower.begin(), ::tolower);
+        if (edgeTypeLower == "sobel")
+            processedImage = filter.applySobelFilter();
+        else if (edgeTypeLower == "prewitt")
+            processedImage = filter.applyPrewittFilter();
+        else if (edgeTypeLower == "scharr")
+            processedImage = filter.applyScharrFilter();
+        else if (edgeTypeLower == "robertscross")
+            processedImage = filter.applyRobertsCrossFilter();
+        else {
+            std::cerr << "Error: Unsupported edge type '" << edgeType << "'\n";
+            stbi_image_free(data);
+            return 1;
+        }
+        filter = Filter(processedImage);
+    }
+    if (doSharpen) {
+        processedImage = filter.applySharpening();
+        filter = Filter(processedImage);
     }
 
-    if (!stbi_write_png(outputFile.c_str(), w, h, c, processedImage.getData(), w * c)) {
-        std::cerr << "Error writing output image: " << outputFile << std::endl;
+    // Save output
+    int stride = processedImage.getWidth() * processedImage.getChannels();
+    if (!stbi_write_png(outputFile.c_str(), processedImage.getWidth(), processedImage.getHeight(), 
+                        processedImage.getChannels(), processedImage.getData(), stride)) {
+        std::cerr << "Error writing output image: " << outputFile << "\n";
         stbi_image_free(data);
         return 1;
     }
 
-    std::cout << "Wrote output image: " << outputFile << std::endl;
+    std::cout << "Wrote output image: " << outputFile << "\n";
     stbi_image_free(data);
     return 0;
 }
-//
