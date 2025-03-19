@@ -30,7 +30,7 @@ add_test(NAME ThresholdHSL64 COMMAND APImageFilters -i ${SOURCE_DIR}/Images/smal
 add_test(NAME MultiFilter COMMAND APImageFilters
          -i ${SOURCE_DIR}/Images/small.png -b 100 -g -r Gaussian 5 1.0 -e Sobel -t 128 HSV ${OUTPUT_DIR}/multifilter.png)
 add_test(NAME MultiFilter2 COMMAND APImageFilters
-         -i ${SOURCE_DIR}/Images/small.png -g --saltpepper 5 -t 128 HSV${OUTPUT_DIR}/multifilter2.png)
+         -i ${SOURCE_DIR}/Images/small.png -g --saltpepper 5 -t 128 HSV ${OUTPUT_DIR}/multifilter2.png)
 
 # Give these short timeouts, since the test image is small
 # Give these short timeouts, since the test image is small
