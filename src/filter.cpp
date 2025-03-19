@@ -5,6 +5,20 @@
 #include <ctime>
 #include <cstring>
 
+/**
+ * @file filter.cpp
+ * @brief Implementation of image filtering functions.
+ * 
+ * This file contains implementations of various image filtering functions,
+ * including grayscale conversion, thresholding, noise application, blurring, 
+ * sharpening, and edge detection.
+ * 
+ * @author Bom
+ * @date 2025-03-19
+ * 
+ * @copyright MIT License
+ */
+
 // Constructor: store a copy of the provided image.
 Filter::Filter(const Image& image) : image_(image) {}
 
