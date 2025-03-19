@@ -25,6 +25,13 @@ Filter::Filter(const Image& image) : image_(image) {}
 // Destructor.
 Filter::~Filter() {}
 
+/**
+ * @brief Converts an image to grayscale.
+ * 
+ * Uses the standard luminance formula to convert RGB images to grayscale.
+ * 
+ * @return Image The grayscale image.
+ */
 Image Filter::grayscale() {
     std::cout << "Applying grayscale filter..." << std::endl;
 
@@ -61,6 +68,19 @@ Image Filter::grayscale() {
     return Image(newData, width, height, 1);
 }
 
+/**
+ * @brief Adjusts the brightness of an image.
+ * 
+ * This function modifies the brightness of an image by adding a constant value 
+ * to each pixel. The brightness adjustment can be user-defined or automatically
+ * computed to normalize the image brightness to an average of 128.
+ * 
+ * @param brightness The brightness adjustment value in the range [-255, 255].
+ *        If set to -999, the function will automatically adjust brightness 
+ *        to normalize the image's average brightness to 128.
+ * 
+ * @return Image The brightness-adjusted image.
+ */
 Image Filter::applyBrightness(int brightness) {
     int width = image_.getWidth();
     int height = image_.getHeight();
@@ -113,6 +133,19 @@ Image Filter::applyBrightness(int brightness) {
     return result;
 }
 
+/**
+ * @brief Applies histogram equalization to the image.
+ *
+ * Histogram equalization enhances contrast by stretching the intensity histogram to 
+ * cover the full range of values [0-255]. This is useful for improving image details 
+ * in both dark and bright regions.
+ *
+ * - For **grayscale images**, the intensity histogram is equalized directly.
+ * - For **RGB images**, the equalization is applied to the intensity (V) channel in HSV 
+ *   color space, and then the image is converted back to RGB.
+ *
+ * @return Image The histogram-equalized image.
+ */
 Image Filter::applyHistogramEqualization() {
     int width = image_.getWidth();
     int height = image_.getHeight();
