@@ -47,3 +47,6 @@ enable_testing()
 
 # Include the tests
 include(${CMAKE_SOURCE_DIR}/cmdtests.cmake)
+
+# Add the test directory
+add_subdirectory(tests)

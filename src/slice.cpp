@@ -1,4 +1,4 @@
-#include "Slice.h"
+#include "slice.h"
 #include <iostream>
 
 Image Slice::xzSlice(const std::vector<unsigned char>& data, int width, int height, int depth, int channels, int y) {
