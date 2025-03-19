@@ -234,82 +234,57 @@ Image Filter::applyHistogramEqualization() {
 }
 
 Image Filter::applyThresholding(int threshold, const std::string& colorSpace) {
-    std::cout << "Applying thresholding with threshold: " << threshold 
-              << " using " << colorSpace << " color space..." << std::endl;
+    std::cerr << "Applying thresholding with threshold: " << threshold 
+              << " using " << colorSpace << " color space...\n";
 
     int width = image_.getWidth();
     int height = image_.getHeight();
     int channels = image_.getChannels();
-
-    if (channels < 3) {
-        std::cerr << "Error: Image does not have enough color channels for thresholding!" << std::endl;
-        return image_;
-    }
-
-    // Allocate new buffer for the thresholded image
-    unsigned char* newData = new unsigned char[width * height * channels];
-
-    // Detect if the image is grayscale (i.e., all three channels are the same)
-    bool isGrayscale = true;
     unsigned char* imageData = image_.getData();
-    for (int i = 0; i < width * height; i++) {
-        int index = i * channels;
-        if (!(imageData[index] == imageData[index + 1] && imageData[index] == imageData[index + 2])) {
-            isGrayscale = false;
-            break;
-        }
-    }
 
-    if (isGrayscale) {
-        // Apply thresholding directly on grayscale intensity
-        for (int i = 0; i < width * height; i++) {
-            int index = i * channels;
-            unsigned char intensity = imageData[index];  // Grayscale intensity
-
-            unsigned char newVal = (intensity >= threshold) ? 255 : 0;
-
-            // Assign to all channels to keep RGB format
-            newData[index] = newVal;
-            newData[index + 1] = newVal;
-            newData[index + 2] = newVal;
-
-            if (channels == 4) {
-                newData[index + 3] = imageData[index + 3]; // Preserve alpha
-            }
-        }
-    } else {
-        Image convertedImage = (colorSpace == "HSL") ? image_.toHSL() : image_.toHSV();
-
-        unsigned char* convertedData = convertedImage.getData();
+    // If the image is grayscale (single channel), apply threshold directly
+    if (channels == 1) {
+        unsigned char* newData = new unsigned char[width * height];
 
         for (int i = 0; i < width * height; i++) {
-            int index = i * channels;
-            
-            unsigned char lum_or_val = (colorSpace == "HSL") ? convertedData[index + 2] : convertedData[index + 2];  
-            unsigned char newVal = (lum_or_val >= threshold) ? 255 : 0;
-
-            // Keep the hue and set saturation to 0 for a black & white effect
-            newData[index] = convertedData[index];  // Keep H
-            newData[index + 1] = 0;                 // Set S to 0
-            newData[index + 2] = newVal;            // Apply threshold
-
-            if (channels == 4) {
-                newData[index + 3] = convertedData[index + 3]; // Preserve alpha
-            }
+            newData[i] = (imageData[i] >= threshold) ? 255 : 0; // Binary threshold
         }
 
-        // Convert back to RGB
-        Image thresholdedImage(newData, width, height, channels);
-        Image finalImage = (colorSpace == "HSL") ? thresholdedImage.fromHSL() : thresholdedImage.fromHSV();
-
-        delete[] newData; // Free allocated memory
+        Image finalImage(newData, width, height, 1);
+        delete[] newData;
         return finalImage;
     }
 
+    // If RGB, convert to grayscale first
+    unsigned char* newData = new unsigned char[width * height * channels];
+
+    for (int i = 0; i < width * height; i++) {
+        int index = i * channels;
+        unsigned char r = imageData[index];
+        unsigned char g = imageData[index + 1];
+        unsigned char b = imageData[index + 2];
+
+        // Convert RGB to grayscale (Luminance approximation)
+        unsigned char gray = static_cast<unsigned char>(0.299 * r + 0.587 * g + 0.114 * b);
+
+        // Apply threshold
+        unsigned char newVal = (gray >= threshold) ? 255 : 0;
+
+        // Assign thresholded value to all color channels
+        newData[index] = newVal;
+        newData[index + 1] = newVal;
+        newData[index + 2] = newVal;
+
+        if (channels == 4) {
+            newData[index + 3] = imageData[index + 3]; // Preserve alpha
+        }
+    }
+
     Image finalImage(newData, width, height, channels);
-    delete[] newData; // Free allocated memory
+    delete[] newData;
     return finalImage;
 }
+
 
 
 Image Filter::applySaltPepperNoise(double noiseDensity) {
@@ -564,44 +539,61 @@ Image Filter::applySharpening() {
 
 
 Image EdgeDetectionFilter::apply(const Image& img, FilterType type) {
-    // Convert to grayscale if the image has more than 1 channel
+    // Convert to grayscale if needed
     Image grayImg = (img.getChannels() > 1) ? grayscale(img) : img;
     int width = grayImg.getWidth();
     int height = grayImg.getHeight();
 
-    // Allocate a temporary data array for the output image (single-channel)
+    // Allocate new buffer for output
     unsigned char* outData = new unsigned char[width * height];
 
-    // Get the kernels based on the specified filter type
+    // Get the Sobel or Prewitt kernels
     auto [Gx, Gy] = getKernels(type);
-    int kernelSize = Gx.size(); // Assume square kernels
+    int kernelSize = Gx.size();
     int kHalf = kernelSize / 2;
 
-    // Access the grayscale image data
+    // Access grayscale image data
     const unsigned char* grayData = grayImg.getData();
 
-    // Apply convolution with both kernels to compute gradient magnitude
+    // Helper function to handle padding
+    auto getPixelWithPadding = [&](int x, int y) -> unsigned char {
+        if (x < 0) x = 0;
+        if (x >= width) x = width - 1;
+        if (y < 0) y = 0;
+        if (y >= height) y = height - 1;
+        return grayData[y * width + x];
+    };
+
+    // Apply convolution with padding
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
-            double gradX = convolvePixel(grayData, width, height, x, y, Gx);
-            double gradY = convolvePixel(grayData, width, height, x, y, Gy);
-            double magnitude = std::sqrt(gradX * gradX + gradY * gradY);
+            double gradX = 0.0, gradY = 0.0;
 
-            // Clamp the magnitude to [0, 255]
+            for (int ky = 0; ky < kernelSize; ++ky) {
+                for (int kx = 0; kx < kernelSize; ++kx) {
+                    int imgX = x + (kx - kHalf);
+                    int imgY = y + (ky - kHalf);
+
+                    unsigned char pixelValue = getPixelWithPadding(imgX, imgY);
+                    gradX += pixelValue * Gx[ky][kx];
+                    gradY += pixelValue * Gy[ky][kx];
+                }
+            }
+
+            // Compute gradient magnitude
+            double magnitude = std::sqrt(gradX * gradX + gradY * gradY);
             int value = static_cast<int>(std::min(std::max(magnitude, 0.0), 255.0));
             outData[y * width + x] = static_cast<unsigned char>(value);
         }
     }
 
-    // Create the output image with the computed data
+    // Return final image
     Image output(outData, width, height, 1);
-
-    // Clean up the temporary array since Image makes its own copy
     delete[] outData;
-    outData = nullptr;
-
     return output;
 }
+
+
 double EdgeDetectionFilter::convolvePixel(const unsigned char* data, int width, int height, int x, int y, const Kernel& kernel) {
     int kSize = kernel.size();
     int kHalf = kSize / 2;
