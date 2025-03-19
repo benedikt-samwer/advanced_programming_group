@@ -10,8 +10,17 @@ namespace fs = std::filesystem;
 
 bool Volume::loadFromDirectory(const std::string& inputPath, int firstIndex, int lastIndex, const std::string& extension) {
     fs::path path(inputPath);
-    std::string directory = path.parent_path().string();
-    std::string prefix = path.filename().string();
+    std::string directory;
+    std::string prefix;
+    
+    // If the inputPath is a directory, use it directly and use an empty prefix.
+    if (fs::is_directory(path)) {
+        directory = inputPath;
+        prefix = "";
+    } else {
+        directory = path.parent_path().string();
+        prefix = path.filename().string();
+    }
 
     if (!fs::exists(directory) || !fs::is_directory(directory)) {
         std::cerr << "Error: Invalid directory path: " << directory << std::endl;
@@ -31,7 +40,6 @@ bool Volume::loadFromDirectory(const std::string& inputPath, int firstIndex, int
     }
 
     std::sort(filenames.begin(), filenames.end());
-
     int totalFiles = filenames.size();
 
     if (firstIndex < 0) firstIndex = 0;
@@ -42,12 +50,15 @@ bool Volume::loadFromDirectory(const std::string& inputPath, int firstIndex, int
         return false;
     }
 
+    // Filter filenames by prefix if a prefix is provided.
     std::vector<std::pair<int, std::string>> indexedFiles;
     std::regex numRegex(R"(\d+)");
     for (const auto& filename : filenames) {
         std::smatch match;
-        if (filename.rfind(prefix, 0) == 0) {
-            std::string subStr = filename.substr(prefix.length()); // 创建子字符串的副本
+        // If no prefix is provided, include all filenames.
+        if (prefix.empty() || filename.rfind(prefix, 0) == 0) {
+            // If a prefix is provided, strip it off; otherwise, use the full filename.
+            std::string subStr = prefix.empty() ? filename : filename.substr(prefix.length());
             if (std::regex_search(subStr, match, numRegex)) {
                 try {
                     int index = std::stoi(match.str());
@@ -62,6 +73,7 @@ bool Volume::loadFromDirectory(const std::string& inputPath, int firstIndex, int
 
     std::sort(indexedFiles.begin(), indexedFiles.end());
 
+    // Load images from firstIndex to lastIndex.
     for (int i = firstIndex; i <= lastIndex; ++i) {
         std::string fullPath = fs::path(directory) / indexedFiles[i].second;
         int w, h, c;

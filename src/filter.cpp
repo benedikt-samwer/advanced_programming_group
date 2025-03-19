@@ -602,7 +602,6 @@ Image EdgeDetectionFilter::apply(const Image& img, FilterType type) {
 
     return output;
 }
-
 double EdgeDetectionFilter::convolvePixel(const unsigned char* data, int width, int height, int x, int y, const Kernel& kernel) {
     int kSize = kernel.size();
     int kHalf = kSize / 2;
@@ -612,14 +611,12 @@ double EdgeDetectionFilter::convolvePixel(const unsigned char* data, int width, 
         for (int kx = 0; kx < kSize; ++kx) {
             int imgX = x + (kx - kHalf);
             int imgY = y + (ky - kHalf);
-
-            // Boundary check
-            if (imgX >= 0 && imgX < width && imgY >= 0 && imgY < height) {
-                sum += data[imgY * width + imgX] * kernel[ky][kx];
-            }
+            // Instead of ignoring out-of-bound coordinates, use "extend" padding:
+            int clampedX = std::clamp(imgX, 0, width - 1);
+            int clampedY = std::clamp(imgY, 0, height - 1);
+            sum += data[clampedY * width + clampedX] * kernel[ky][kx];
         }
     }
-
     return sum;
 }
 Image EdgeDetectionFilter::grayscale(const Image& img) {
