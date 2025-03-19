@@ -47,6 +47,8 @@ int main(int argc, char* argv[]) {
         // ********************
         // 2D Image Processing
         // ********************
+        std::string outputFile = argv[argc - 1];
+        std::string outputExtension = ".png";
         if (argc < 3) {
             std::cerr << "Usage: ./APImageFilters -i <input.png> [options...] <output.png>\n";
             return 1;
@@ -56,7 +58,9 @@ int main(int argc, char* argv[]) {
             std::cerr << "Error: File '" << argv[2] << "' not found.\n";
             return 1;
         }
-        std::string outputFile = argv[argc - 1];
+        
+        std::string baseOutputName = outputFile.substr(0, outputFile.find_last_of('.'));
+        std::string finalOutputFile = baseOutputName + outputExtension;
 
         // Flags and parameters for 2D processing
         bool doGreyscale = false, doBrightness = false, doHistogram = false, doThreshold = false;
@@ -244,13 +248,13 @@ int main(int argc, char* argv[]) {
 
         // Save the processed 2D image
         int stride = processedImage.getWidth() * processedImage.getChannels();
-        if (!stbi_write_png(outputFile.c_str(), processedImage.getWidth(), processedImage.getHeight(),
+        if (!stbi_write_png(finalOutputFile.c_str(), processedImage.getWidth(), processedImage.getHeight(),
                               processedImage.getChannels(), processedImage.getData(), stride)) {
-            std::cerr << "Error writing output image: " << outputFile << "\n";
+            std::cerr << "Error writing output image: " << finalOutputFile << "\n";
             stbi_image_free(data);
             return 1;
         }
-        std::cout << "Wrote output image: " << outputFile << "\n";
+        std::cout << "Wrote output image: " << finalOutputFile << "\n";
         stbi_image_free(data);
     }
     else if (mode == "-d") {
@@ -281,6 +285,7 @@ int main(int argc, char* argv[]) {
         std::string filterType3D;
         int filterKernelSize = 0;
         double filterSigma = 0.0; // Only used for Gaussian
+        std::string outputExtension = ".png"; // Default file extension is .png
 
         // Parse command-line arguments for volume processing (from argv[3] to argv[argc-1])
         for (int i = 3; i < (argc - 1); ++i) {
@@ -289,6 +294,8 @@ int main(int argc, char* argv[]) {
                 firstIndex = std::stoi(argv[++i]);
             } else if ((arg == "--last" || arg == "-l") && i + 1 < (argc - 1)) {
                 lastIndex = std::stoi(argv[++i]);
+            } else if ((arg == "--extension" || arg == "-x") && i + 1 < (argc - 1)) {
+                outputExtension = "." + std::string(argv[++i]);
             } else if ((arg == "-p" || arg == "--projection") && i + 1 < (argc - 1)) {
                 projectionType = argv[++i];
             } else if ((arg == "-s" || arg == "--slice") && i + 2 < (argc - 1)) {
@@ -392,13 +399,32 @@ int main(int argc, char* argv[]) {
             return 1;
         }
 
-        if (!stbi_write_png(outputFile.c_str(), resultImage.getWidth(), resultImage.getHeight(),
-                              resultImage.getChannels(), resultImage.getData(),
-                              resultImage.getWidth() * resultImage.getChannels())) {
-            std::cerr << "Error writing output image: " << outputFile << std::endl;
+        std::string finalOutputFile = outputFile.substr(0, outputFile.find_last_of('.')) + outputExtension;
+
+        if (outputExtension == ".png") {
+            if (!stbi_write_png(finalOutputFile.c_str(), resultImage.getWidth(), resultImage.getHeight(),
+                                resultImage.getChannels(), resultImage.getData(),
+                                resultImage.getWidth() * resultImage.getChannels())) {
+                std::cerr << "Error writing PNG file: " << finalOutputFile << std::endl;
+                return 1;
+            }
+        } else if (outputExtension == ".jpg" || outputExtension == ".jpeg") {
+            if (!stbi_write_jpg(finalOutputFile.c_str(), resultImage.getWidth(), resultImage.getHeight(),
+                                resultImage.getChannels(), resultImage.getData(), 100)) { // 100 = highest quality
+                std::cerr << "Error writing JPG file: " << finalOutputFile << std::endl;
+                return 1;
+            }
+        } else if (outputExtension == ".bmp") {
+            if (!stbi_write_bmp(finalOutputFile.c_str(), resultImage.getWidth(), resultImage.getHeight(),
+                                resultImage.getChannels(), resultImage.getData())) {
+                std::cerr << "Error writing BMP file: " << finalOutputFile << std::endl;
+                return 1;
+            }
+        } else {
+            std::cerr << "Error: Unsupported output format '" << outputExtension << "'\n";
             return 1;
         }
-        std::cout << "Operation saved to " << outputFile << std::endl;
+        std::cout << "Operation saved to " << finalOutputFile << std::endl;
     }
     else {
         std::cerr << "Error: Unknown mode '" << mode << "'. Use -i for images or -d for volumes.\n";

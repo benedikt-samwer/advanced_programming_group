@@ -233,6 +233,17 @@ Image Filter::applyHistogramEqualization() {
     return result;
 }
 
+
+/** 
+ * @brief Applies binary thresholding to the image.
+ * If the image is grayscale, thresholding is directly applied to intensity values.
+ * If the image is RGB, the image is converted to HSV or HSL, and thresholding
+ * is applied to the intensity (V) channel before converting back to RGB.
+ *
+ * @param threshold The threshold value (0-255).
+ * @param colorSpace The color space used ("HSV" or "HSL").
+ * @return Image The binary thresholded image.
+*/
 Image Filter::applyThresholding(int threshold, const std::string& colorSpace) {
     std::cerr << "Applying thresholding with threshold: " << threshold 
               << " using " << colorSpace << " color space...\n";
@@ -286,7 +297,15 @@ Image Filter::applyThresholding(int threshold, const std::string& colorSpace) {
 }
 
 
-
+/** 
+ * @brief Applies salt and pepper noise to the image.
+ *
+ * The user specifies a percentage of pixels that will be converted to noise.
+ * Randomly selected pixels are assigned either black (0) or white (255).
+ *
+ * @param noiseDensity Percentage of pixels (0-100) that should be converted to noise.
+ * @return Image The noisy image.
+*/
 Image Filter::applySaltPepperNoise(double noiseDensity) {
     std::cout << "Applying salt and pepper noise with density: " << noiseDensity << std::endl;
 
@@ -320,6 +339,13 @@ Image Filter::applySaltPepperNoise(double noiseDensity) {
     return newImage;
 }
 
+/**
+ * @brief Applies a box blur to the image.
+ * Box blur replaces each pixel with the average of its neighbouring pixels within a given kernel size.
+ * 
+ * @param kernelSize The size of the kernel.
+ * @return Image The box blurred image.
+*/
 Image Filter::applyBoxBlur(int kernelSize) {
     std::cout << "Applying box blur with kernel size: " << kernelSize << std::endl;
 
@@ -367,6 +393,14 @@ Image Filter::applyBoxBlur(int kernelSize) {
         return newImage;
     }
     
+/**
+ * @brief Applies a Gaussian blur to the image.
+ *
+ *
+ * @param kernelSize The size of the Gaussian kernel.
+ * @param sigma The standard deviation of the Gaussian distribution.
+ * @return Image The blurred image.
+ */
 Image Filter::applyGaussianBlur(int kernelSize, double sigma) {
         //
         if (kernelSize % 2 == 0) {
@@ -433,6 +467,13 @@ Image Filter::applyGaussianBlur(int kernelSize, double sigma) {
         return newImage;
     }
 
+/**
+ * @brief Applies Median blur to the image.
+ * Each pixel is replaced by the median value of its neighbouring pixels.
+ * 
+ * @param kernelSize The size of the kernel.
+ * @return Image The blurred image.
+*/
 Image Filter::applyMedianBlur(int kernelSize) {
     std::cout << "Applying median blur with kernel size: " << kernelSize << std::endl;
 
@@ -487,7 +528,11 @@ Image Filter::applyMedianBlur(int kernelSize) {
     return newImage;
 }
 
-
+/**
+ * @brief Applies a sharpening filter to the image using the Laplacian kernel.
+ * 
+ * @return Image The sharpened image.
+*/
 Image Filter::applySharpening() {
     std::cout << "Applying sharpening filter..." << std::endl;
 
@@ -537,7 +582,9 @@ Image Filter::applySharpening() {
     return sharpenedImage;
 }
 
-
+/**
+ * @brief 
+*/
 Image EdgeDetectionFilter::apply(const Image& img, FilterType type) {
     // Convert to grayscale if needed
     Image grayImg = (img.getChannels() > 1) ? grayscale(img) : img;
