@@ -33,10 +33,11 @@ add_executable(APImageFilters
     src/main.cpp
     src/filter.cpp
     src/image.cpp
-    src/stb_image.cpp
-    #src/Projection.cpp
-    #src/Slice.cpp
-    #src/Volume.cpp
+    #src/stb_image.cpp
+    src/projection.cpp
+    src/slice.cpp
+    src/volume.cpp
+    src/filter3d.cpp
     ${HEADER_FILES}
 )
 
