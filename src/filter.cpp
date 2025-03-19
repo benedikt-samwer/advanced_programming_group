@@ -539,44 +539,60 @@ Image Filter::applySharpening() {
 
 
 Image EdgeDetectionFilter::apply(const Image& img, FilterType type) {
-    // Convert to grayscale if the image has more than 1 channel
+    // Convert to grayscale if needed
     Image grayImg = (img.getChannels() > 1) ? grayscale(img) : img;
     int width = grayImg.getWidth();
     int height = grayImg.getHeight();
 
-    // Allocate a temporary data array for the output image (single-channel)
+    // Allocate new buffer for output
     unsigned char* outData = new unsigned char[width * height];
 
-    // Get the kernels based on the specified filter type
+    // Get the Sobel or Prewitt kernels
     auto [Gx, Gy] = getKernels(type);
-    int kernelSize = Gx.size(); // Assume square kernels
+    int kernelSize = Gx.size();
     int kHalf = kernelSize / 2;
 
-    // Access the grayscale image data
+    // Access grayscale image data
     const unsigned char* grayData = grayImg.getData();
 
-    // Apply convolution with both kernels to compute gradient magnitude
+    // Helper function to handle padding
+    auto getPixelWithPadding = [&](int x, int y) -> unsigned char {
+        if (x < 0) x = 0;
+        if (x >= width) x = width - 1;
+        if (y < 0) y = 0;
+        if (y >= height) y = height - 1;
+        return grayData[y * width + x];
+    };
+
+    // Apply convolution with padding
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
-            double gradX = convolvePixel(grayData, width, height, x, y, Gx);
-            double gradY = convolvePixel(grayData, width, height, x, y, Gy);
-            double magnitude = std::sqrt(gradX * gradX + gradY * gradY);
+            double gradX = 0.0, gradY = 0.0;
 
-            // Clamp the magnitude to [0, 255]
+            for (int ky = 0; ky < kernelSize; ++ky) {
+                for (int kx = 0; kx < kernelSize; ++kx) {
+                    int imgX = x + (kx - kHalf);
+                    int imgY = y + (ky - kHalf);
+
+                    unsigned char pixelValue = getPixelWithPadding(imgX, imgY);
+                    gradX += pixelValue * Gx[ky][kx];
+                    gradY += pixelValue * Gy[ky][kx];
+                }
+            }
+
+            // Compute gradient magnitude
+            double magnitude = std::sqrt(gradX * gradX + gradY * gradY);
             int value = static_cast<int>(std::min(std::max(magnitude, 0.0), 255.0));
             outData[y * width + x] = static_cast<unsigned char>(value);
         }
     }
 
-    // Create the output image with the computed data
+    // Return final image
     Image output(outData, width, height, 1);
-
-    // Clean up the temporary array since Image makes its own copy
     delete[] outData;
-    outData = nullptr;
-
     return output;
 }
+
 
 double EdgeDetectionFilter::convolvePixel(const unsigned char* data, int width, int height, int x, int y, const Kernel& kernel) {
     int kSize = kernel.size();
