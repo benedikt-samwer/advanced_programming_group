@@ -234,82 +234,57 @@ Image Filter::applyHistogramEqualization() {
 }
 
 Image Filter::applyThresholding(int threshold, const std::string& colorSpace) {
-    std::cout << "Applying thresholding with threshold: " << threshold 
-              << " using " << colorSpace << " color space..." << std::endl;
+    std::cerr << "Applying thresholding with threshold: " << threshold 
+              << " using " << colorSpace << " color space...\n";
 
     int width = image_.getWidth();
     int height = image_.getHeight();
     int channels = image_.getChannels();
-
-    if (channels < 3) {
-        std::cerr << "Error: Image does not have enough color channels for thresholding!" << std::endl;
-        return image_;
-    }
-
-    // Allocate new buffer for the thresholded image
-    unsigned char* newData = new unsigned char[width * height * channels];
-
-    // Detect if the image is grayscale (i.e., all three channels are the same)
-    bool isGrayscale = true;
     unsigned char* imageData = image_.getData();
-    for (int i = 0; i < width * height; i++) {
-        int index = i * channels;
-        if (!(imageData[index] == imageData[index + 1] && imageData[index] == imageData[index + 2])) {
-            isGrayscale = false;
-            break;
-        }
-    }
 
-    if (isGrayscale) {
-        // Apply thresholding directly on grayscale intensity
-        for (int i = 0; i < width * height; i++) {
-            int index = i * channels;
-            unsigned char intensity = imageData[index];  // Grayscale intensity
-
-            unsigned char newVal = (intensity >= threshold) ? 255 : 0;
-
-            // Assign to all channels to keep RGB format
-            newData[index] = newVal;
-            newData[index + 1] = newVal;
-            newData[index + 2] = newVal;
-
-            if (channels == 4) {
-                newData[index + 3] = imageData[index + 3]; // Preserve alpha
-            }
-        }
-    } else {
-        Image convertedImage = (colorSpace == "HSL") ? image_.toHSL() : image_.toHSV();
-
-        unsigned char* convertedData = convertedImage.getData();
+    // If the image is grayscale (single channel), apply threshold directly
+    if (channels == 1) {
+        unsigned char* newData = new unsigned char[width * height];
 
         for (int i = 0; i < width * height; i++) {
-            int index = i * channels;
-            
-            unsigned char lum_or_val = (colorSpace == "HSL") ? convertedData[index + 2] : convertedData[index + 2];  
-            unsigned char newVal = (lum_or_val >= threshold) ? 255 : 0;
-
-            // Keep the hue and set saturation to 0 for a black & white effect
-            newData[index] = convertedData[index];  // Keep H
-            newData[index + 1] = 0;                 // Set S to 0
-            newData[index + 2] = newVal;            // Apply threshold
-
-            if (channels == 4) {
-                newData[index + 3] = convertedData[index + 3]; // Preserve alpha
-            }
+            newData[i] = (imageData[i] >= threshold) ? 255 : 0; // Binary threshold
         }
 
-        // Convert back to RGB
-        Image thresholdedImage(newData, width, height, channels);
-        Image finalImage = (colorSpace == "HSL") ? thresholdedImage.fromHSL() : thresholdedImage.fromHSV();
-
-        delete[] newData; // Free allocated memory
+        Image finalImage(newData, width, height, 1);
+        delete[] newData;
         return finalImage;
     }
 
+    // If RGB, convert to grayscale first
+    unsigned char* newData = new unsigned char[width * height * channels];
+
+    for (int i = 0; i < width * height; i++) {
+        int index = i * channels;
+        unsigned char r = imageData[index];
+        unsigned char g = imageData[index + 1];
+        unsigned char b = imageData[index + 2];
+
+        // Convert RGB to grayscale (Luminance approximation)
+        unsigned char gray = static_cast<unsigned char>(0.299 * r + 0.587 * g + 0.114 * b);
+
+        // Apply threshold
+        unsigned char newVal = (gray >= threshold) ? 255 : 0;
+
+        // Assign thresholded value to all color channels
+        newData[index] = newVal;
+        newData[index + 1] = newVal;
+        newData[index + 2] = newVal;
+
+        if (channels == 4) {
+            newData[index + 3] = imageData[index + 3]; // Preserve alpha
+        }
+    }
+
     Image finalImage(newData, width, height, channels);
-    delete[] newData; // Free allocated memory
+    delete[] newData;
     return finalImage;
 }
+
 
 
 Image Filter::applySaltPepperNoise(double noiseDensity) {

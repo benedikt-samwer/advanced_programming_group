@@ -164,58 +164,83 @@ int main(int argc, char* argv[]) {
         Filter filter(image);
         Image processedImage = image; // Initial copy
 
-        // Apply filters in order (updating filter with each operation)
+        std::vector<std::function<Image(const Image&)>> filterStack;
+
+        // Store only the filters that should be applied
         if (doBrightness) {
-            processedImage = filter.applyBrightness(brightnessValue);
-            filter = Filter(processedImage);
+            filterStack.push_back([brightnessValue](const Image& img) {
+                return Filter(img).applyBrightness(brightnessValue);
+            });
         }
         if (doGreyscale) {
-            processedImage = filter.grayscale();
-            filter = Filter(processedImage);
+            filterStack.push_back([](const Image& img) {
+                return Filter(img).grayscale();
+            });
         }
         if (doHistogram) {
-            processedImage = filter.applyHistogramEqualization();
-            filter = Filter(processedImage);
-        }
-        if (doThreshold) {
-            processedImage = filter.applyThresholding(thresholdValue, thresholdColorSpace);
-            filter = Filter(processedImage);
+            filterStack.push_back([](const Image& img) {
+                return Filter(img).applyHistogramEqualization();
+            });
         }
         if (doSaltPepper) {
-            processedImage = filter.applySaltPepperNoise(saltPepperAmt);
-            filter = Filter(processedImage);
+            filterStack.push_back([saltPepperAmt](const Image& img) {
+                return Filter(img).applySaltPepperNoise(saltPepperAmt);
+            });
         }
         if (doBlur) {
-            if (blurType == "Gaussian")
-                processedImage = filter.applyGaussianBlur(blurKernelSize, blurSigma);
-            else if (blurType == "Box")
-                processedImage = filter.applyBoxBlur(blurKernelSize);
-            else if (blurType == "Median")
-                processedImage = filter.applyMedianBlur(blurKernelSize);
-            filter = Filter(processedImage);
+            if (blurType == "Gaussian") {
+                filterStack.push_back([blurKernelSize, blurSigma](const Image& img) {
+                    return Filter(img).applyGaussianBlur(blurKernelSize, blurSigma);
+                });
+            } else if (blurType == "Box") {
+                filterStack.push_back([blurKernelSize](const Image& img) {
+                    return Filter(img).applyBoxBlur(blurKernelSize);
+                });
+            } else if (blurType == "Median") {
+                filterStack.push_back([blurKernelSize](const Image& img) {
+                    return Filter(img).applyMedianBlur(blurKernelSize);
+                });
+            }
         }
         if (doEdge) {
-            std::string edgeTypeLower = edgeType;
-            std::transform(edgeTypeLower.begin(), edgeTypeLower.end(), edgeTypeLower.begin(), ::tolower);
-            if (edgeTypeLower == "sobel")
-                processedImage = filter.applySobelFilter();
-            else if (edgeTypeLower == "prewitt")
-                processedImage = filter.applyPrewittFilter();
-            else if (edgeTypeLower == "scharr")
-                processedImage = filter.applyScharrFilter();
-            else if (edgeTypeLower == "robertscross")
-                processedImage = filter.applyRobertsCrossFilter();
-            else {
-                std::cerr << "Error: Unsupported edge type '" << edgeType << "'\n";
-                stbi_image_free(data);
-                return 1;
-            }
-            filter = Filter(processedImage);
+            filterStack.push_back([edgeType](const Image& img) {
+                std::string edgeTypeLower = edgeType;
+                std::transform(edgeTypeLower.begin(), edgeTypeLower.end(), edgeTypeLower.begin(), ::tolower);
+                if (edgeTypeLower == "sobel") {
+                    return Filter(img).applySobelFilter();
+                } else if (edgeTypeLower == "prewitt") {
+                    return Filter(img).applyPrewittFilter();
+                } else if (edgeTypeLower == "scharr") {
+                    return Filter(img).applyScharrFilter();
+                } else if (edgeTypeLower == "robertscross") {
+                    return Filter(img).applyRobertsCrossFilter();
+                } else {
+                    std::cerr << "Error: Unsupported edge type '" << edgeType << "'\n";
+                    return img; // Return original image if filter is invalid
+                }
+            });
         }
         if (doSharpen) {
-            processedImage = filter.applySharpening();
-            filter = Filter(processedImage);
+            filterStack.push_back([](const Image& img) {
+                return Filter(img).applySharpening();
+            });
         }
+
+        if (doThreshold) {
+            filterStack.push_back([thresholdValue, thresholdColorSpace](const Image& img) {
+                return Filter(img).applyThresholding(thresholdValue, thresholdColorSpace);
+            });
+        }
+
+        std::cout << "Applying filters in the following order:\n";
+
+        int filterIndex = 1;
+        for (const auto& filter : filterStack) {
+            std::cout << "Filter " << filterIndex++ << " applied.\n";
+            processedImage = filter(processedImage);
+        }
+        std::cout << "All filters applied successfully.\n";
+
 
         // Save the processed 2D image
         int stride = processedImage.getWidth() * processedImage.getChannels();
