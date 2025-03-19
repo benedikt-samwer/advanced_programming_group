@@ -44,13 +44,6 @@ int main(int argc, char* argv[]) {
     std::string mode = argv[1];
     
     if (mode == "-i") {
-        // ********************
-        // 2D Image Processing
-        // ********************
-        if (argc < 3) {
-            std::cerr << "Usage: ./APImageFilters -i <input.png> [options...] <output.png>\n";
-            return 1;
-        }
         std::string inputPath = getImagePath(argv[2]);
         if (inputPath.empty()) {
             std::cerr << "Error: File '" << argv[2] << "' not found.\n";
@@ -58,42 +51,47 @@ int main(int argc, char* argv[]) {
         }
         std::string outputFile = argv[argc - 1];
 
-        // Flags and parameters for 2D processing
+        // Flags for 2D processing
         bool doGreyscale = false, doBrightness = false, doHistogram = false, doThreshold = false;
         bool doSaltPepper = false, doBlur = false, doEdge = false, doSharpen = false;
         int brightnessValue = 0, thresholdValue = 128, blurKernelSize = 3;
         double saltPepperAmt = 0.0, blurSigma = 1.0;
         std::string thresholdColorSpace = "HSV", blurType = "", edgeType = "";
+        std::string histColorSpace = "HSV";
 
-        // Parse arguments (starting from argv[3] up to the one before output file)
-        int i = 3;
-        while (i < argc - 1) {
+        // Parse arguments from argv[3] to argv[argc-2]
+        for (int i = 3; i < argc - 1; i++) {
             std::string arg = argv[i];
-            if (arg == "-g" || arg == "--greyscale") { 
-                doGreyscale = true; 
-                i++; 
+            if (arg == "-g" || arg == "--greyscale") {
+                doGreyscale = true;
             }
             else if (arg == "-b" || arg == "--brightness") {
-                if (i + 1 < argc - 1) { 
-                    brightnessValue = std::stoi(argv[++i]); 
-                    doBrightness = true; 
-                    i++; 
-                } else { std::cerr << "Error: " << arg << " requires value\n"; return 1; }
+                if (i + 1 < argc - 1) {
+                    brightnessValue = std::stoi(argv[++i]);
+                    doBrightness = true;
+                } else {
+                    std::cerr << "Error: " << arg << " requires a value\n";
+                    return 1;
+                }
             }
-            else if (arg == "-h" || arg == "--histogram") { 
-                doHistogram = true; 
-                // if next argument is not an option, skip it
-                i += (i + 1 < argc - 1 && argv[i + 1][0] != '-') ? 2 : 1; 
+            else if (arg == "-h" || arg == "--histogram") {
+                doHistogram = true;
+                // Check if next argument is a valid color space
+                if (i + 1 < argc - 1) {
+                    std::string nextArg = argv[i + 1];
+                    if (nextArg == "HSV" || nextArg == "HSL" ||
+                        nextArg == "hsv" || nextArg == "hsl") {
+                        histColorSpace = nextArg;
+                        i++; // Skip the color space parameter
+                    }
+                }
             }
             else if (arg == "-t" || arg == "--threshold") {
                 if (i + 1 < argc - 1) {
-                    thresholdValue = std::stoi(argv[i + 1]);
+                    thresholdValue = std::stoi(argv[++i]);
                     doThreshold = true;
-                    if (i + 2 < argc - 1 && argv[i + 2][0] != '-' && std::string(argv[i + 2]) != outputFile) {
-                        thresholdColorSpace = argv[i + 2];
-                        i += 3;
-                    } else {
-                        i += 2;
+                    if (i + 1 < argc - 1 && argv[i + 1][0] != '-') {
+                        thresholdColorSpace = argv[++i];
                     }
                 } else {
                     std::cerr << "Error: " << arg << " requires a value\n";
@@ -102,9 +100,8 @@ int main(int argc, char* argv[]) {
             }
             else if (arg == "-n" || arg == "--saltpepper" || arg == "-s") {
                 if (i + 1 < argc - 1) {
-                    saltPepperAmt = std::stod(argv[i + 1]);
+                    saltPepperAmt = std::stod(argv[++i]);
                     doSaltPepper = true;
-                    i += 2;
                 } else {
                     std::cerr << "Error: " << arg << " requires a noise amount\n";
                     return 1;
@@ -113,60 +110,54 @@ int main(int argc, char* argv[]) {
             else if (arg == "-r" || arg == "--blur") {
                 if (i + 1 < argc - 1) {
                     blurType = argv[++i];
-                    if (blurType == "Gaussian" && i + 2 < argc - 1) {
+                    if ((blurType == "Gaussian" || blurType == "gaussian") && i + 2 < argc - 1) {
                         blurKernelSize = std::stoi(argv[++i]);
                         blurSigma = std::stod(argv[++i]);
-                        doBlur = true; 
-                        i++;
+                        doBlur = true;
                     } else if ((blurType == "Box" || blurType == "Median") && i + 1 < argc - 1) {
                         blurKernelSize = std::stoi(argv[++i]);
-                        doBlur = true; 
-                        i++;
-                    } else { 
-                        std::cerr << "Error: Invalid blur parameters\n"; 
-                        return 1; 
+                        doBlur = true;
+                    } else {
+                        std::cerr << "Error: Invalid blur parameters\n";
+                        return 1;
                     }
-                } else { 
-                    std::cerr << "Error: " << arg << " requires type\n"; 
-                    return 1; 
+                } else {
+                    std::cerr << "Error: " << arg << " requires a filter type\n";
+                    return 1;
                 }
             }
             else if (arg == "-e" || arg == "--edge") {
-                if (i + 1 < argc - 1) { 
-                    edgeType = argv[++i]; 
-                    doEdge = true; 
-                    i++; 
-                }
-                else { 
-                    std::cerr << "Error: " << arg << " requires type\n"; 
-                    return 1; 
+                if (i + 1 < argc - 1) {
+                    edgeType = argv[++i];
+                    doEdge = true;
+                } else {
+                    std::cerr << "Error: " << arg << " requires a filter type\n";
+                    return 1;
                 }
             }
-            else if (arg == "-p" || arg == "--sharpen") { 
-                doSharpen = true; 
-                i++; 
+            else if (arg == "-p" || arg == "--sharpen") {
+                doSharpen = true;
             }
-            else { 
-                std::cerr << "Error: Unknown option " << arg << "\n"; 
-                return 1; 
+            else {
+                std::cerr << "Error: Unknown option " << arg << "\n";
+                return 1;
             }
         }
 
-        // Load 2D image
-        int width, height, channels;
-        unsigned char* data = stbi_load(inputPath.c_str(), &width, &height, &channels, 0);
+        // Load image using stb_image
+        int widthImg, heightImg, channelsImg;
+        unsigned char* data = stbi_load(inputPath.c_str(), &widthImg, &heightImg, &channelsImg, 0);
         if (!data) {
             std::cerr << "Error loading image: " << inputPath << "\n";
             return 1;
         }
 
-        Image image(data, width, height, channels);
+        Image image(data, widthImg, heightImg, channelsImg);
         Filter filter(image);
-        Image processedImage = image; // Initial copy
+        Image processedImage = image; // Initial image
 
         std::vector<std::function<Image(const Image&)>> filterStack;
 
-        // Store only the filters that should be applied
         if (doBrightness) {
             filterStack.push_back([brightnessValue](const Image& img) {
                 return Filter(img).applyBrightness(brightnessValue);
@@ -178,8 +169,9 @@ int main(int argc, char* argv[]) {
             });
         }
         if (doHistogram) {
-            filterStack.push_back([](const Image& img) {
-                return Filter(img).applyHistogramEqualization();
+            // Pass the chosen histogram color space to the function
+            filterStack.push_back([histColorSpace](const Image& img) {
+                return Filter(img).applyHistogramEqualization(histColorSpace);
             });
         }
         if (doSaltPepper) {
@@ -188,7 +180,7 @@ int main(int argc, char* argv[]) {
             });
         }
         if (doBlur) {
-            if (blurType == "Gaussian") {
+            if (blurType == "Gaussian" || blurType == "gaussian") {
                 filterStack.push_back([blurKernelSize, blurSigma](const Image& img) {
                     return Filter(img).applyGaussianBlur(blurKernelSize, blurSigma);
                 });
@@ -216,7 +208,7 @@ int main(int argc, char* argv[]) {
                     return Filter(img).applyRobertsCrossFilter();
                 } else {
                     std::cerr << "Error: Unsupported edge type '" << edgeType << "'\n";
-                    return img; // Return original image if filter is invalid
+                    return img;
                 }
             });
         }
@@ -225,7 +217,6 @@ int main(int argc, char* argv[]) {
                 return Filter(img).applySharpening();
             });
         }
-
         if (doThreshold) {
             filterStack.push_back([thresholdValue, thresholdColorSpace](const Image& img) {
                 return Filter(img).applyThresholding(thresholdValue, thresholdColorSpace);
@@ -233,16 +224,13 @@ int main(int argc, char* argv[]) {
         }
 
         std::cout << "Applying filters in the following order:\n";
-
         int filterIndex = 1;
-        for (const auto& filter : filterStack) {
+        for (const auto& f : filterStack) {
             std::cout << "Filter " << filterIndex++ << " applied.\n";
-            processedImage = filter(processedImage);
+            processedImage = f(processedImage);
         }
         std::cout << "All filters applied successfully.\n";
 
-
-        // Save the processed 2D image
         int stride = processedImage.getWidth() * processedImage.getChannels();
         if (!stbi_write_png(outputFile.c_str(), processedImage.getWidth(), processedImage.getHeight(),
                               processedImage.getChannels(), processedImage.getData(), stride)) {

@@ -56,36 +56,36 @@ set_tests_properties(ThresholdHSL64 PROPERTIES TIMEOUT 30)
 set_tests_properties(MultiFilter PROPERTIES TIMEOUT 60)
 
 ### TEST CORE VOLUME PROCESSING FUNCTIONALITY ###
-add_test(NAME SliceXZ COMMAND APImageFilters -d ${SOURCE_DIR}/Scans/confuciusornis/ -s XZ 16 ${OUTPUT_DIR}/sliceXZ.png)
-add_test(NAME SliceYZ COMMAND APImageFilters -d ${SOURCE_DIR}/Scans/confuciusornis/ --slice YZ 16 ${OUTPUT_DIR}/sliceYZ.png)
-add_test(NAME ProjectionMIP COMMAND APImageFilters -d ${SOURCE_DIR}/Scans/confuciusornis/ -p MIP ${OUTPUT_DIR}/projectionMIP.png)
-add_test(NAME ProjectionMinIP COMMAND APImageFilters -d ${SOURCE_DIR}/Scans/confuciusornis/ --projection MinIP ${OUTPUT_DIR}/projectionMinIP.png)
-add_test(NAME ProjectionMeanAIP COMMAND APImageFilters -d ${SOURCE_DIR}/Scans/confuciusornis/ -p meanAIP ${OUTPUT_DIR}/projectionMeanAIP.png)
-add_test(NAME ProjectionMedianAIP COMMAND APImageFilters -d ${SOURCE_DIR}/Scans/confuciusornis/ -p medianAIP ${OUTPUT_DIR}/projectionMedianAIP.png)
+add_test(NAME SliceXZ COMMAND APImageFilters -d ${SOURCE_DIR}/Scans//TestVolume/vol -s XZ 16 ${OUTPUT_DIR}/sliceXZ.png)
+add_test(NAME SliceYZ COMMAND APImageFilters -d ${SOURCE_DIR}/Scans//TestVolume/vol --slice YZ 16 ${OUTPUT_DIR}/sliceYZ.png)
+add_test(NAME ProjectionMIP COMMAND APImageFilters -d ${SOURCE_DIR}/Scans//TestVolume/vol -p MIP ${OUTPUT_DIR}/projectionMIP.png)
+add_test(NAME ProjectionMinIP COMMAND APImageFilters -d ${SOURCE_DIR}/Scans//TestVolume/vol --projection MinIP ${OUTPUT_DIR}/projectionMinIP.png)
+add_test(NAME ProjectionMeanAIP COMMAND APImageFilters -d ${SOURCE_DIR}/Scans//TestVolume/vol -p meanAIP ${OUTPUT_DIR}/projectionMeanAIP.png)
+add_test(NAME ProjectionMedianAIP COMMAND APImageFilters -d ${SOURCE_DIR}/Scans//TestVolume/vol -p medianAIP ${OUTPUT_DIR}/projectionMedianAIP.png)
 
 # Also test with filtering
 add_test(NAME SliceXZGaussian COMMAND APImageFilters
-         -d ${SOURCE_DIR}/Scans/confuciusornis/ -r Gaussian 3 2.0 -s XZ 16 ${OUTPUT_DIR}/sliceXZGaussian.png)
+         -d ${SOURCE_DIR}/Scans//TestVolume/vol -r Gaussian 3 2.0 -s XZ 16 ${OUTPUT_DIR}/sliceXZGaussian.png)
 add_test(NAME SliceYZMedian COMMAND APImageFilters
-         -d ${SOURCE_DIR}/Scans/confuciusornis/ --blur Median 3 --slice YZ 16 ${OUTPUT_DIR}/sliceYZMedian.png)
+         -d ${SOURCE_DIR}/Scans//TestVolume/vol --blur Median 3 --slice YZ 16 ${OUTPUT_DIR}/sliceYZMedian.png)
 add_test(NAME ProjectionMIPGaussian COMMAND APImageFilters
-         -d ${SOURCE_DIR}/Scans/confuciusornis/ -r Gaussian 3 1.0 -p MIP ${OUTPUT_DIR}/projectionMIPGaussian.png)
+         -d ${SOURCE_DIR}/Scans//TestVolume/vol -r Gaussian 3 1.0 -p MIP ${OUTPUT_DIR}/projectionMIPGaussian.png)
 add_test(NAME ProjectionMinIPMedian COMMAND APImageFilters
-         -d ${SOURCE_DIR}/Scans/confuciusornis/ --blur Median 3 --projection MIP ${OUTPUT_DIR}/projectionMIPMedian.png)
+         -d ${SOURCE_DIR}/Scans//TestVolume/vol --blur Median 3 --projection MIP ${OUTPUT_DIR}/projectionMIPMedian.png)
 
 # And test the thin slab functionality
 add_test(NAME ThinSlabSliceXZ COMMAND APImageFilters
-         -d ${SOURCE_DIR}/Scans/confuciusornis/ -f 4 -l 28 -s XZ 16 ${OUTPUT_DIR}/sliceXZthinslab.png)
+         -d ${SOURCE_DIR}/Scans//TestVolume/vol -f 4 -l 28 -s XZ 16 ${OUTPUT_DIR}/sliceXZthinslab.png)
 add_test(NAME ThinSlabSliceYZ COMMAND APImageFilters
-         -d ${SOURCE_DIR}/Scans/confuciusornis/ --first 4 --last 28 -s YZ 16 ${OUTPUT_DIR}/sliceYZthinslab.png)
+         -d ${SOURCE_DIR}/Scans//TestVolume/vol --first 4 --last 28 -s YZ 16 ${OUTPUT_DIR}/sliceYZthinslab.png)
 add_test(NAME ThinSlabProjectionMIP COMMAND APImageFilters
-         -d ${SOURCE_DIR}/Scans/confuciusornis/ -f 4 -l 28 -p MIP ${OUTPUT_DIR}/projectionMIPthinslab.png)
+         -d ${SOURCE_DIR}/Scans//TestVolume/vol -f 4 -l 28 -p MIP ${OUTPUT_DIR}/projectionMIPthinslab.png)
 add_test(NAME ThinSlabProjectionMinIP COMMAND APImageFilters
-         -d ${SOURCE_DIR}/Scans/confuciusornis/ --first 4 --last 28 --projection MinIP ${OUTPUT_DIR}/projectionMinIPthinslab.png)
+         -d ${SOURCE_DIR}/Scans//TestVolume/vol --first 4 --last 28 --projection MinIP ${OUTPUT_DIR}/projectionMinIPthinslab.png)
 add_test(NAME ThinSlabSliceXZGaussian COMMAND APImageFilters
-         -d ${SOURCE_DIR}/Scans/confuciusornis/ -f 4 -l 28 -r Gaussian 3 2.0 -s XZ 16 ${OUTPUT_DIR}/sliceXZGaussianthinslab.png)
+         -d ${SOURCE_DIR}/Scans//TestVolume/vol -f 4 -l 28 -r Gaussian 3 2.0 -s XZ 16 ${OUTPUT_DIR}/sliceXZGaussianthinslab.png)
 add_test(NAME ThinSlabProjectMIPMedian COMMAND APImageFilters
-         -d ${SOURCE_DIR}/Scans/confuciusornis/ --first 4 --last 28 -r Median 3 -p MIP ${OUTPUT_DIR}/projectionMIPMedianthinslab.png)
+         -d ${SOURCE_DIR}/Scans//TestVolume/vol --first 4 --last 28 -r Median 3 -p MIP ${OUTPUT_DIR}/projectionMIPMedianthinslab.png)
 
 # Give these short timeouts, since the test volume is small
 # Give these short timeouts, since the test volume is small

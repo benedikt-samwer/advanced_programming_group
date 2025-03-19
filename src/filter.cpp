@@ -136,17 +136,18 @@ Image Filter::applyBrightness(int brightness) {
 /**
  * @brief Applies histogram equalization to the image.
  *
- * Histogram equalization enhances contrast by stretching the intensity histogram to 
- * cover the full range of values [0-255]. This is useful for improving image details 
+ * Histogram equalization enhances contrast by stretching the intensity histogram 
+ * to cover the full range of values [0-255]. This is useful for improving details 
  * in both dark and bright regions.
  *
  * - For **grayscale images**, the intensity histogram is equalized directly.
- * - For **RGB images**, the equalization is applied to the intensity (V) channel in HSV 
- *   color space, and then the image is converted back to RGB.
+ * - For **RGB images**, equalization is applied to the intensity channel in either HSV or HSL space,
+ *   and then converted back to RGB.
  *
+ * @param colorSpace The color space to use for equalization ("HSV" or "HSL").
  * @return Image The histogram-equalized image.
  */
-Image Filter::applyHistogramEqualization() {
+Image Filter::applyHistogramEqualization(const std::string& colorSpace) {
     int width = image_.getWidth();
     int height = image_.getHeight();
     int channels = image_.getChannels();
@@ -165,20 +166,17 @@ Image Filter::applyHistogramEqualization() {
 
     if (channels == 1) {
         // Grayscale image: Equalize the single channel
-        // Step 1: Compute histogram
         std::vector<int> hist(256, 0);
         for (int i = 0; i < totalPixels; ++i) {
             hist[newData[i]]++;
         }
 
-        // Step 2: Compute CDF
         std::vector<int> cdf(256, 0);
         cdf[0] = hist[0];
         for (int i = 1; i < 256; ++i) {
             cdf[i] = cdf[i - 1] + hist[i];
         }
 
-        // Step 3: Find minimum non-zero CDF value
         int cdfMin = 0;
         for (int i = 0; i < 256; ++i) {
             if (cdf[i] > 0) {
@@ -187,13 +185,11 @@ Image Filter::applyHistogramEqualization() {
             }
         }
 
-        // Step 4: Apply equalization
         int denominator = totalPixels - cdfMin;
         if (denominator <= 0) {
             std::cerr << "Warning: All pixels have the same value; equalization skipped.\n";
             Image result(newData, width, height, channels);
             delete[] newData;
-            newData = nullptr;
             return image_;
         }
 
@@ -202,38 +198,42 @@ Image Filter::applyHistogramEqualization() {
             int mapped = static_cast<int>(
                 std::round(((cdf[oldVal] - cdfMin) / static_cast<double>(denominator)) * 255.0)
             );
-            mapped = std::clamp(mapped, 0, 255); // Ensure value stays in [0, 255]
-            newData[i] = static_cast<unsigned char>(mapped);
+            newData[i] = static_cast<unsigned char>(std::clamp(mapped, 0, 255));
         }
     } else if (channels >= 3) {
-        // Color image: Equalize V channel in HSV space
-        // Step 1: Convert to HSV and collect V values
-        std::vector<float> vValues(totalPixels);
+        // Color image: Equalize intensity channel in HSV or HSL
+        std::vector<float> intensityValues(totalPixels);
         for (int i = 0; i < totalPixels; ++i) {
             int idx = i * channels;
             unsigned char r = newData[idx];
             unsigned char g = newData[idx + 1];
             unsigned char b = newData[idx + 2];
-            float h, s, v;
-            image_.RGBtoHSV(r, g, b, h, s, v);
-            vValues[i] = v; // V is in [0, 1]
+            
+            // Declare h, s, and intensity (V or L) before using them
+            float h, s, intensity;
+            
+            if (colorSpace == "HSV") {
+                image_.RGBtoHSV(r, g, b, h, s, intensity);
+            } else { // HSL
+                image_.RGBtoHSL(r, g, b, h, s, intensity);
+            }
+            intensityValues[i] = intensity; // Store intensity channel
         }
 
-        // Step 2: Build histogram for V (scaled to [0, 255])
+        // Build histogram for intensity (scaled to [0, 255])
         std::vector<int> hist(256, 0);
         for (int i = 0; i < totalPixels; ++i) {
-            int vInt = static_cast<int>(vValues[i] * 255.0f);
-            hist[vInt]++;
+            int intVal = static_cast<int>(intensityValues[i] * 255.0f);
+            hist[intVal]++;
         }
 
-        // Step 3: Compute CDF
+        // Compute CDF
         std::vector<int> cdf(256, 0);
         cdf[0] = hist[0];
         for (int i = 1; i < 256; ++i) {
             cdf[i] = cdf[i - 1] + hist[i];
         }
 
-        // Step 4: Find minimum non-zero CDF value
         int cdfMin = 0;
         for (int i = 0; i < 256; ++i) {
             if (cdf[i] > 0) {
@@ -242,43 +242,56 @@ Image Filter::applyHistogramEqualization() {
             }
         }
 
-        // Step 5: Apply equalization to V channel
         int denominator = totalPixels - cdfMin;
         if (denominator <= 0) {
-            std::cerr << "Warning: All V values are the same; equalization skipped.\n";
+            std::cerr << "Warning: All intensity values are the same; equalization skipped.\n";
             Image result(newData, width, height, channels);
             delete[] newData;
-            newData = nullptr;
             return image_;
         }
 
+        // Apply equalization to intensity channel
         for (int i = 0; i < totalPixels; ++i) {
             int idx = i * channels;
             unsigned char r = newData[idx];
             unsigned char g = newData[idx + 1];
             unsigned char b = newData[idx + 2];
-            float h, s, v;
-            image_.RGBtoHSV(r, g, b, h, s, v);
 
-            // Equalize V
-            int vInt = static_cast<int>(v * 255.0f);
-            int mappedV = static_cast<int>(
-                std::round(((cdf[vInt] - cdfMin) / static_cast<double>(denominator)) * 255.0)
+            float h, s, intensity;
+            if (colorSpace == "HSV") {
+                image_.RGBtoHSV(r, g, b, h, s, intensity);
+            } else { // HSL
+                image_.RGBtoHSL(r, g, b, h, s, intensity);
+            }
+
+            // Equalize intensity
+            int intVal = static_cast<int>(intensity * 255.0f);
+            int mappedIntensity = static_cast<int>(
+                std::round(((cdf[intVal] - cdfMin) / static_cast<double>(denominator)) * 255.0)
             );
-            mappedV = std::clamp(mappedV, 0, 255);
-            v = mappedV / 255.0f;
+            mappedIntensity = std::clamp(mappedIntensity, 0, 255);
+            float newIntensity = mappedIntensity / 255.0f;
 
             // Convert back to RGB
-            image_.HSVtoRGB(h, s, v, newData[idx], newData[idx + 1], newData[idx + 2]);
+            if (colorSpace == "HSV") {
+                image_.HSVtoRGB(h, s, newIntensity, r, g, b);
+            } else { // HSL
+                image_.HSLtoRGB(h, s, newIntensity, r, g, b);
+            }
+
+            // Update pixel data
+            newData[idx] = r;
+            newData[idx + 1] = g;
+            newData[idx + 2] = b;
         }
     }
 
     // Return the new image
     Image result(newData, width, height, channels);
     delete[] newData;
-    newData = nullptr;
     return result;
 }
+
 
 
 /** 
