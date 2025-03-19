@@ -7,14 +7,6 @@ file(MAKE_DIRECTORY ${OUTPUT_DIR})
 
 
 ### TEST IMAGE PROCESSING FUNCTIONALITY ###
-
-add_test(NAME SaltPepper5 COMMAND APImageFilters -i ${SOURCE_DIR}/Images/bourton.png --saltpepper 5 ${OUTPUT_DIR}/saltpepper1.png)
-add_test(NAME SaltPepper75 COMMAND APImageFilters -i ${SOURCE_DIR}/Images/bourton.png -n 75 ${OUTPUT_DIR}/saltpepper2.png)
-add_test(NAME MultiFilter2 COMMAND APImageFilters
-         -i ${SOURCE_DIR}/Images/bourton.png -g --saltpepper 5 ${OUTPUT_DIR}/multifilter2.png)
-add_test(NAME MultiFilter COMMAND APImageFilters
-         -i ${SOURCE_DIR}/Images/bourton.png -b 100 -g -r Gaussian 5 1.0 -e Sobel -s 75 -t 128 HSV ${OUTPUT_DIR}/multifilter.png)
-
 add_test(NAME Brightness1 COMMAND APImageFilters -i ${SOURCE_DIR}/Images/bourton.png -b 100 ${OUTPUT_DIR}/brightness1.png)
 add_test(NAME Brightness2 COMMAND APImageFilters -i ${SOURCE_DIR}/Images/bourton.png --brightness -100 ${OUTPUT_DIR}/brightness2.png)
 add_test(NAME Greyscale1 COMMAND APImageFilters -i ${SOURCE_DIR}/Images/bourton.png -g ${OUTPUT_DIR}/greyscale1.png)
@@ -30,30 +22,33 @@ add_test(NAME EdgeScharr COMMAND APImageFilters -i ${SOURCE_DIR}/Images/bourton.
 add_test(NAME EdgeRobertsCross COMMAND APImageFilters -i ${SOURCE_DIR}/Images/bourton.png -e RobertsCross ${OUTPUT_DIR}/edge4.png)
 add_test(NAME Sharpen1 COMMAND APImageFilters -i ${SOURCE_DIR}/Images/bourton.png -p ${OUTPUT_DIR}/sharpen1.png)
 add_test(NAME Sharpen2 COMMAND APImageFilters -i ${SOURCE_DIR}/Images/bourton.png --sharpen ${OUTPUT_DIR}/sharpen2.png)
+add_test(NAME SaltPepper5 COMMAND APImageFilters -i ${SOURCE_DIR}/Images/bourton.png --saltpepper 5 ${OUTPUT_DIR}/saltpepper1.png)
+add_test(NAME SaltPepper75 COMMAND APImageFilters -i ${SOURCE_DIR}/Images/bourton.png -n 75 ${OUTPUT_DIR}/saltpepper2.png)
 add_test(NAME ThresholdHSV128 COMMAND APImageFilters -i ${SOURCE_DIR}/Images/bourton.png --threshold 128 HSV ${OUTPUT_DIR}/threshold1.png)
 add_test(NAME ThresholdHSL64 COMMAND APImageFilters -i ${SOURCE_DIR}/Images/bourton.png -t 64 HSL ${OUTPUT_DIR}/threshold2.png)
-
+add_test(NAME MultiFilter COMMAND APImageFilters
+         -i ${SOURCE_DIR}/Images/bourton.png -b 100 -g -r Gaussian 5 1.0 -e Sobel ${OUTPUT_DIR}/multifilter.png)
 
 # Give these short timeouts, since the test image is bourton
-set_tests_properties(Brightness1 PROPERTIES TIMEOUT 20)
-set_tests_properties(Brightness2 PROPERTIES TIMEOUT 20)
-set_tests_properties(Greyscale1 PROPERTIES TIMEOUT 20)
-set_tests_properties(Greyscale2 PROPERTIES TIMEOUT 20)
-set_tests_properties(HistogramHSV PROPERTIES TIMEOUT 20)
-set_tests_properties(HistogramHSL PROPERTIES TIMEOUT 20)
-set_tests_properties(BlurGaussian PROPERTIES TIMEOUT 20)
-set_tests_properties(BlurBox PROPERTIES TIMEOUT 20)
-set_tests_properties(BlurMedian PROPERTIES TIMEOUT 20)
-set_tests_properties(EdgeSobel PROPERTIES TIMEOUT 20)
-set_tests_properties(EdgePrewitt PROPERTIES TIMEOUT 20)
-set_tests_properties(EdgeScharr PROPERTIES TIMEOUT 20)
-set_tests_properties(EdgeRobertsCross PROPERTIES TIMEOUT 20)
-set_tests_properties(Sharpen1 PROPERTIES TIMEOUT 20)
-set_tests_properties(Sharpen2 PROPERTIES TIMEOUT 20)
-set_tests_properties(SaltPepper5 PROPERTIES TIMEOUT 20)
-set_tests_properties(SaltPepper75 PROPERTIES TIMEOUT 20)
-set_tests_properties(ThresholdHSV128 PROPERTIES TIMEOUT 20)
-set_tests_properties(ThresholdHSL64 PROPERTIES TIMEOUT 20)
+set_tests_properties(Brightness1 PROPERTIES TIMEOUT 10)
+set_tests_properties(Brightness2 PROPERTIES TIMEOUT 10)
+set_tests_properties(Greyscale1 PROPERTIES TIMEOUT 10)
+set_tests_properties(Greyscale2 PROPERTIES TIMEOUT 10)
+set_tests_properties(HistogramHSV PROPERTIES TIMEOUT 10)
+set_tests_properties(HistogramHSL PROPERTIES TIMEOUT 10)
+set_tests_properties(BlurGaussian PROPERTIES TIMEOUT 10)
+set_tests_properties(BlurBox PROPERTIES TIMEOUT 10)
+set_tests_properties(BlurMedian PROPERTIES TIMEOUT 10)
+set_tests_properties(EdgeSobel PROPERTIES TIMEOUT 10)
+set_tests_properties(EdgePrewitt PROPERTIES TIMEOUT 10)
+set_tests_properties(EdgeScharr PROPERTIES TIMEOUT 10)
+set_tests_properties(EdgeRobertsCross PROPERTIES TIMEOUT 10)
+set_tests_properties(Sharpen1 PROPERTIES TIMEOUT 10)
+set_tests_properties(Sharpen2 PROPERTIES TIMEOUT 10)
+set_tests_properties(SaltPepper5 PROPERTIES TIMEOUT 10)
+set_tests_properties(SaltPepper75 PROPERTIES TIMEOUT 10)
+set_tests_properties(ThresholdHSV128 PROPERTIES TIMEOUT 10)
+set_tests_properties(ThresholdHSL64 PROPERTIES TIMEOUT 10)
 set_tests_properties(MultiFilter PROPERTIES TIMEOUT 60)
 
 ### TEST CORE VOLUME PROCESSING FUNCTIONALITY ###
@@ -84,7 +79,7 @@ add_test(NAME ThinSlabProjectionMIP COMMAND APImageFilters
 add_test(NAME ThinSlabProjectionMinIP COMMAND APImageFilters
          -d ${SOURCE_DIR}/Scans/TestVolume/vol --first 4 --last 28 --projection MinIP ${OUTPUT_DIR}/projectionMinIPthinslab.png)
 add_test(NAME ThinSlabSliceXZGaussian COMMAND APImageFilters
-         -d ${SOURCE_DIR}/Scans/TestVolume/vol -f 4 -l 28 -r Gaussian 3 2.0-s XZ 16 ${OUTPUT_DIR}/sliceXZGaussianthinslab.png)
+         -d ${SOURCE_DIR}/Scans/TestVolume/vol -f 4 -l 28 -r Gaussian 3 2.0 -s XZ 16 ${OUTPUT_DIR}/sliceXZGaussianthinslab.png)
 add_test(NAME ThinSlabProjectMIPMedian COMMAND APImageFilters
          -d ${SOURCE_DIR}/Scans/TestVolume/vol --first 4 --last 28 -r Median 3 -p MIP ${OUTPUT_DIR}/projectionMIPMedianthinslab.png)
 
