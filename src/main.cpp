@@ -1,4 +1,3 @@
-// main.cpp
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -66,14 +65,28 @@ int main(int argc, char* argv[]) {
                 doGreyscale = true;
             }
             else if (arg == "-b" || arg == "--brightness") {
-                if (i + 1 < argc - 1) {
-                    brightnessValue = std::stoi(argv[++i]);
-                    doBrightness = true;
+                doBrightness = true;
+                // 检查下一个参数是否存在且不以 '-' 开头
+                if (i + 1 < argc - 1 && argv[i + 1][0] != '-') {
+                    try {
+                        int temp = std::stoi(argv[i + 1]);
+                        // 如果用户输入的值超出[-255, 255]范围，则设置为 -999 触发自动调整
+                        if (temp < -255 || temp > 255) {
+                            brightnessValue = -999;
+                        } else {
+                            brightnessValue = temp;
+                        }
+                    } catch (const std::exception& e) {
+                        // 如果转换失败，则设置为 -999
+                        brightnessValue = -999;
+                    }
+                    i++; // 跳过这个数值参数
                 } else {
-                    std::cerr << "Error: " << arg << " requires a value\n";
-                    return 1;
+                    // 如果 -b 后面没有跟数值，则自动调整
+                    brightnessValue = -999;
                 }
             }
+            
             else if (arg == "-h" || arg == "--histogram") {
                 doHistogram = true;
                 // Check if next argument is a valid color space

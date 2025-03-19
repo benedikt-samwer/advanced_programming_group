@@ -13,7 +13,6 @@
  * including grayscale conversion, thresholding, noise application, blurring, 
  * sharpening, and edge detection.
  * 
- * @author Bom
  * @date 2025-03-19
  * 
  * @copyright MIT License
@@ -72,12 +71,12 @@ Image Filter::grayscale() {
  * @brief Adjusts the brightness of an image.
  * 
  * This function modifies the brightness of an image by adding a constant value 
- * to each pixel. The brightness adjustment can be user-defined or automatically
- * computed to normalize the image brightness to an average of 128.
+ * to each pixel. If the brightness value is within [-255, 255], it is applied
+ * directly. Otherwise, the function computes the offset needed to normalize
+ * the image's average brightness to 128.
  * 
- * @param brightness The brightness adjustment value in the range [-255, 255].
- *        If set to -999, the function will automatically adjust brightness 
- *        to normalize the image's average brightness to 128.
+ * @param brightness The brightness adjustment value in the range [-255, 255]. 
+ *                   Any value outside this range triggers an auto-adjust.
  * 
  * @return Image The brightness-adjusted image.
  */
@@ -98,38 +97,38 @@ Image Filter::applyBrightness(int brightness) {
     unsigned char* newData = new unsigned char[size];
     std::memcpy(newData, oldData, size);
 
-    if (brightness < -255 || brightness > 255) {
-        // Invalid brightness value: warn and return the original image
-        std::cerr << "Error: Brightness value " << brightness << " is out of range [-255, 255]. Returning original image.\n";
-        Image result(newData, width, height, channels);
-        delete[] newData;
-        newData = nullptr;
-        return image_;
-    } else if (brightness == -999) {
-        // Auto-adjust: Compute the offset to set average brightness to 128
+    if (brightness == -999) {
+        // 自动调整：计算当前图像平均亮度，并计算出使平均值为128的偏移量
         long long sum = 0;
         for (int i = 0; i < size; ++i) {
             sum += newData[i];
         }
-        int avgBrightness = sum / size;
+        int avgBrightness = static_cast<int>(sum / size);
         int adjustValue = 128 - avgBrightness;
 
         for (int i = 0; i < size; ++i) {
             int newValue = newData[i] + adjustValue;
             newData[i] = static_cast<unsigned char>(std::clamp(newValue, 0, 255));
         }
-    } else {
-        // Apply user-defined brightness adjustment
+    }
+    // 如果不是自动调整，则检查是否在有效范围内
+    else if (brightness < -255 || brightness > 255) {
+        std::cerr << "Error: Brightness value " << brightness << " is out of range [-255, 255]. Returning original image.\n";
+        Image result(newData, width, height, channels);
+        delete[] newData;
+        return image_;
+    }
+    else {
+        // 应用用户定义的亮度调整
         for (int i = 0; i < size; ++i) {
             int newValue = newData[i] + brightness;
             newData[i] = static_cast<unsigned char>(std::clamp(newValue, 0, 255));
         }
     }
 
-    // Create and return the new image
+    // 创建并返回新的图像
     Image result(newData, width, height, channels);
-    delete[] newData; // Clean up since Image constructor copies the data
-    newData = nullptr;
+    delete[] newData;
     return result;
 }
 
