@@ -6,8 +6,10 @@
    - Rewriting or reformatting existing functions into different styles (e.g., switching from `std::vector` to raw pointers).  
    - Providing LaTeX and Markdown formatting of documentation sections.  
    - Suggesting optimizations for code readability and maintainability.  
-   - [brightness filter](https://chatgpt.com/share/67dbefc0-d1b0-800d-955b-42572693d364)Clarify the project’s objectives, interpret the files structure, understand where to start implementing class and explored techniques for brightness blur. 
-   - [gaussian blur and unit tests]Chatgpt was used to help to implement the Gaussian blur filter in 3D, helped to understand the underlying concepts and suggested a separable approach to optimise the convolution process. We also created corresponding unit tests to ensure the filter works (We uploaded images and files so that cannot share the link).
+   - [brightness filter](https://chatgpt.com/share/67dbefc0-d1b0-800d-955b-42572693d364) Clarify the project’s objectives, interpret the files structure, understand where to start implementing class and explored techniques for brightness filter. 
+   - [histogram filter](https://chatgpt.com/share/67dbf203-0f7c-8004-a981-2397c9ce7583) Explain project’s description, interpret base structure for the filter, and explored techniques for histogram filter. 
+   - [gaussian blur and unit tests] Chatgpt was used to help to implement the Gaussian blur filter in 3D, helped to understand the underlying concepts and suggested a separable approach to optimise the convolution process. We also created corresponding unit tests to ensure the filter works (We uploaded images and files so that cannot share the link).
+   - [median filter](https://chatgpt.com/share/67dbf203-0f7c-8004-a981-2397c9ce7583) Explain the how 3D median blur works, understand input and output file format, and interpret difference between volume and image object.
    - [combining filters] We used Claude when integrating the filters across 2D and 3D filters. It helped ensure that everything works correctly, confirmed by passing all tests, and that main.cpp properly incorporate these changes. Additionally, I resolved conflicts with some original functions by rewriting parts like the thresholding implementation. ((We uploaded images and files so that cannot share the link).)
  
    All automatically generated code was **thoroughly tested, debugged, and reviewed** to ensure correctness and alignment with project specifications.  
