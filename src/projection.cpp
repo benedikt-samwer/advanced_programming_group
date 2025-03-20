@@ -114,8 +114,8 @@ Image Projection::averageIntensityProjection(const std::vector<unsigned char>& d
     return aipImage;
 }
 
-Image Projection::medianIntensityProjection(const std::vector<unsigned char>& data, int width, int height, int depth, int channels) {
-    std::vector<unsigned char> mipData(width * height * channels, 0);
+Image Projection::averageMedianIntensityProjection(const std::vector<unsigned char>& data, int width, int height, int depth, int channels) {
+    std::vector<unsigned char> amipData(width * height * channels, 0);
 
     for (int y = 0; y < height; ++y) {
         for (int x = 0; x < width; ++x) {
@@ -125,11 +125,16 @@ Image Projection::medianIntensityProjection(const std::vector<unsigned char>& da
                     int index = (z * width * height + y * width + x) * channels + c;
                     intensities[z] = data[index];
                 }
-                mipData[(y * width + x) * channels + c] = calculateMedian(intensities);
+                unsigned char medianIntensity = calculateMedian(intensities);
+                amipData[(y * width + x) * channels + c] = medianIntensity;
             }
         }
     }
 
-    // Create the Image object directly from mipData
-    return Image(mipData.data(), width, height, channels);
+    unsigned char* amipDataRaw = new unsigned char[amipData.size()];
+    std::copy(amipData.begin(), amipData.end(), amipDataRaw);
+    Image amipImage(amipDataRaw, width, height, channels);
+    delete[] amipDataRaw;
+
+    return amipImage;
 }
