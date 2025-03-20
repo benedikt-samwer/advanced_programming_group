@@ -1,3 +1,4 @@
+// main.cpp
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
@@ -43,64 +44,92 @@ int main(int argc, char* argv[]) {
     std::string mode = argv[1];
     
     if (mode == "-i") {
+        // ********************
+        // 2D Image Processing
+        // ********************
+        if (argc < 3) {
+            std::cerr << "Usage: ./APImageFilters -i <input.png> [options...] <output> [--extension <ext>]\n";
+            return 1;
+        }
         std::string inputPath = getImagePath(argv[2]);
         if (inputPath.empty()) {
             std::cerr << "Error: File '" << argv[2] << "' not found.\n";
             return 1;
         }
-        std::string outputFile = argv[argc - 1];
 
-        // Flags for 2D processing
+        std::string outputFile;
+        std::string outputExtension = "png"; // Default extension
+
+        // Parse --extension option and output file name
+        for (int i = 3; i < argc; ++i) {
+            std::string arg = argv[i];
+            if (arg == "--extension" || arg == "-x") {
+                if (i + 1 < argc) {
+                    outputExtension = argv[i + 1];
+                    if (outputExtension != "png" && outputExtension != "jpg") {
+                        std::cerr << "Error: Unsupported extension '" << outputExtension << "'. Use 'png' or 'jpg'.\n";
+                        return 1;
+                    }
+                    i++; // Skip the extension value
+                } else {
+                    std::cerr << "Error: --extension requires a value\n";
+                    return 1;
+                }
+            } else if (arg[0] != '-') {
+                // Assume this is the output file name
+                outputFile = arg;
+            }
+        }
+
+        if (outputFile.empty()) {
+            std::cerr << "Error: Output file not specified.\n";
+            return 1;
+        }
+
+        // Ensure output file has the correct extension
+        if (outputFile.find_last_of('.') == std::string::npos) {
+            outputFile += "." + outputExtension;
+        } else {
+            // If the output file already has an extension, replace it
+            outputFile = outputFile.substr(0, outputFile.find_last_of('.')) + "." + outputExtension;
+        }
+
+        // Flags and parameters for 2D processing
         bool doGreyscale = false, doBrightness = false, doHistogram = false, doThreshold = false;
         bool doSaltPepper = false, doBlur = false, doEdge = false, doSharpen = false;
         int brightnessValue = 0, thresholdValue = 128, blurKernelSize = 3;
         double saltPepperAmt = 0.0, blurSigma = 1.0;
         std::string thresholdColorSpace = "HSV", blurType = "", edgeType = "";
-        std::string histColorSpace = "HSV";
 
-        // Parse arguments from argv[3] to argv[argc-2]
-        for (int i = 3; i < argc - 1; i++) {
+        // Parse arguments (starting from argv[3] up to the one before output file)
+        int i = 3;
+        while (i < argc - 1) {
             std::string arg = argv[i];
-            if (arg == "-g" || arg == "--greyscale") {
-                doGreyscale = true;
+            if (arg == "-g" || arg == "--greyscale") { 
+                doGreyscale = true; 
+                i++; 
             }
             else if (arg == "-b" || arg == "--brightness") {
-                doBrightness = true;
-                if (i + 1 < argc - 1) {
-                    try {
-                        int temp = std::stoi(argv[i + 1]);
-                        // If the value is outside the [-255, 255] range, trigger auto-adjust.
-                        brightnessValue = (temp < -255 || temp > 255) ? -999 : temp;
-                        i++; // Consume the brightness parameter
-                    } catch (const std::exception& e) {
-                        // If conversion fails, trigger auto-adjust.
-                        brightnessValue = -999;
-                    }
-                } else {
-                    // If no parameter provided, auto-adjust.
-                    brightnessValue = -999;
-                }
+                if (i + 1 < argc - 1) { 
+                    brightnessValue = std::stoi(argv[++i]); 
+                    doBrightness = true; 
+                    i++; 
+                } else { std::cerr << "Error: " << arg << " requires value\n"; return 1; }
             }
-            
-
-            else if (arg == "-h" || arg == "--histogram") {
-                doHistogram = true;
-                // Check if next argument is a valid color space
-                if (i + 1 < argc - 1) {
-                    std::string nextArg = argv[i + 1];
-                    if (nextArg == "HSV" || nextArg == "HSL" ||
-                        nextArg == "hsv" || nextArg == "hsl") {
-                        histColorSpace = nextArg;
-                        i++; // Skip the color space parameter
-                    }
-                }
+            else if (arg == "-h" || arg == "--histogram") { 
+                doHistogram = true; 
+                // if next argument is not an option, skip it
+                i += (i + 1 < argc - 1 && argv[i + 1][0] != '-') ? 2 : 1; 
             }
             else if (arg == "-t" || arg == "--threshold") {
                 if (i + 1 < argc - 1) {
-                    thresholdValue = std::stoi(argv[++i]);
+                    thresholdValue = std::stoi(argv[i + 1]);
                     doThreshold = true;
-                    if (i + 1 < argc - 1 && argv[i + 1][0] != '-') {
-                        thresholdColorSpace = argv[++i];
+                    if (i + 2 < argc - 1 && argv[i + 2][0] != '-' && std::string(argv[i + 2]) != outputFile) {
+                        thresholdColorSpace = argv[i + 2];
+                        i += 3;
+                    } else {
+                        i += 2;
                     }
                 } else {
                     std::cerr << "Error: " << arg << " requires a value\n";
@@ -109,8 +138,9 @@ int main(int argc, char* argv[]) {
             }
             else if (arg == "-n" || arg == "--saltpepper" || arg == "-s") {
                 if (i + 1 < argc - 1) {
-                    saltPepperAmt = std::stod(argv[++i]);
+                    saltPepperAmt = std::stod(argv[i + 1]);
                     doSaltPepper = true;
+                    i += 2;
                 } else {
                     std::cerr << "Error: " << arg << " requires a noise amount\n";
                     return 1;
@@ -119,54 +149,60 @@ int main(int argc, char* argv[]) {
             else if (arg == "-r" || arg == "--blur") {
                 if (i + 1 < argc - 1) {
                     blurType = argv[++i];
-                    if ((blurType == "Gaussian" || blurType == "gaussian") && i + 2 < argc - 1) {
+                    if (blurType == "Gaussian" && i + 2 < argc - 1) {
                         blurKernelSize = std::stoi(argv[++i]);
                         blurSigma = std::stod(argv[++i]);
-                        doBlur = true;
+                        doBlur = true; 
+                        i++;
                     } else if ((blurType == "Box" || blurType == "Median") && i + 1 < argc - 1) {
                         blurKernelSize = std::stoi(argv[++i]);
-                        doBlur = true;
-                    } else {
-                        std::cerr << "Error: Invalid blur parameters\n";
-                        return 1;
+                        doBlur = true; 
+                        i++;
+                    } else { 
+                        std::cerr << "Error: Invalid blur parameters\n"; 
+                        return 1; 
                     }
-                } else {
-                    std::cerr << "Error: " << arg << " requires a filter type\n";
-                    return 1;
+                } else { 
+                    std::cerr << "Error: " << arg << " requires type\n"; 
+                    return 1; 
                 }
             }
             else if (arg == "-e" || arg == "--edge") {
-                if (i + 1 < argc - 1) {
-                    edgeType = argv[++i];
-                    doEdge = true;
-                } else {
-                    std::cerr << "Error: " << arg << " requires a filter type\n";
-                    return 1;
+                if (i + 1 < argc - 1) { 
+                    edgeType = argv[++i]; 
+                    doEdge = true; 
+                    i++; 
+                }
+                else { 
+                    std::cerr << "Error: " << arg << " requires type\n"; 
+                    return 1; 
                 }
             }
-            else if (arg == "-p" || arg == "--sharpen") {
-                doSharpen = true;
+            else if (arg == "-p" || arg == "--sharpen") { 
+                doSharpen = true; 
+                i++; 
             }
-            else {
-                std::cerr << "Error: Unknown option " << arg << "\n";
-                return 1;
+            else { 
+                std::cerr << "Error: Unknown option " << arg << "\n"; 
+                return 1; 
             }
         }
 
-        // Load image using stb_image
-        int widthImg, heightImg, channelsImg;
-        unsigned char* data = stbi_load(inputPath.c_str(), &widthImg, &heightImg, &channelsImg, 0);
+        // Load 2D image
+        int width, height, channels;
+        unsigned char* data = stbi_load(inputPath.c_str(), &width, &height, &channels, 0);
         if (!data) {
             std::cerr << "Error loading image: " << inputPath << "\n";
             return 1;
         }
 
-        Image image(data, widthImg, heightImg, channelsImg);
+        Image image(data, width, height, channels);
         Filter filter(image);
-        Image processedImage = image; // Initial image
+        Image processedImage = image; // Initial copy
 
         std::vector<std::function<Image(const Image&)>> filterStack;
 
+        // Store only the filters that should be applied
         if (doBrightness) {
             filterStack.push_back([brightnessValue](const Image& img) {
                 return Filter(img).applyBrightness(brightnessValue);
@@ -178,9 +214,8 @@ int main(int argc, char* argv[]) {
             });
         }
         if (doHistogram) {
-            // Pass the chosen histogram color space to the function
-            filterStack.push_back([histColorSpace](const Image& img) {
-                return Filter(img).applyHistogramEqualization(histColorSpace);
+            filterStack.push_back([](const Image& img) {
+                return Filter(img).applyHistogramEqualization();
             });
         }
         if (doSaltPepper) {
@@ -189,7 +224,7 @@ int main(int argc, char* argv[]) {
             });
         }
         if (doBlur) {
-            if (blurType == "Gaussian" || blurType == "gaussian") {
+            if (blurType == "Gaussian") {
                 filterStack.push_back([blurKernelSize, blurSigma](const Image& img) {
                     return Filter(img).applyGaussianBlur(blurKernelSize, blurSigma);
                 });
@@ -217,7 +252,7 @@ int main(int argc, char* argv[]) {
                     return Filter(img).applyRobertsCrossFilter();
                 } else {
                     std::cerr << "Error: Unsupported edge type '" << edgeType << "'\n";
-                    return img;
+                    return img; // Return original image if filter is invalid
                 }
             });
         }
@@ -226,6 +261,7 @@ int main(int argc, char* argv[]) {
                 return Filter(img).applySharpening();
             });
         }
+
         if (doThreshold) {
             filterStack.push_back([thresholdValue, thresholdColorSpace](const Image& img) {
                 return Filter(img).applyThresholding(thresholdValue, thresholdColorSpace);
@@ -233,13 +269,16 @@ int main(int argc, char* argv[]) {
         }
 
         std::cout << "Applying filters in the following order:\n";
+
         int filterIndex = 1;
-        for (const auto& f : filterStack) {
+        for (const auto& filter : filterStack) {
             std::cout << "Filter " << filterIndex++ << " applied.\n";
-            processedImage = f(processedImage);
+            processedImage = filter(processedImage);
         }
         std::cout << "All filters applied successfully.\n";
 
+
+        // Save the processed 2D image
         int stride = processedImage.getWidth() * processedImage.getChannels();
         if (!stbi_write_png(outputFile.c_str(), processedImage.getWidth(), processedImage.getHeight(),
                               processedImage.getChannels(), processedImage.getData(), stride)) {
@@ -256,7 +295,7 @@ int main(int argc, char* argv[]) {
         // ***********************
         if (argc < 4) {
             std::cerr << "Usage:\n"
-                      << "  ./APImageFilters -d <volume_directory> [options...] <output.png>\n"
+                      << "  ./APImageFilters -d <volume_directory> [options...] <output> [--extension <ext>]\n"
                       << "Options:\n"
                       << "  -r/--blur <filterType> <kernelSize> [sigma]  (3D filtering: Gaussian requires sigma, Median does not)\n"
                       << "  -s/--slice <plane> <constant>                  (Slice options: XZ or YZ)\n"
@@ -265,7 +304,47 @@ int main(int argc, char* argv[]) {
             return 1;
         }
         std::string volumePath = argv[2];
-        std::string outputFile = argv[argc - 1];
+        std::string outputFile;
+        std::string outputExtension = "png"; // Default extension
+        bool hasOutputFile = false;
+
+        // First pass: parse --extension option
+        for (int i = 3; i < argc; ++i) {
+            std::string arg = argv[i];
+            if (arg == "--extension" || arg == "-x") {
+                if (i + 1 < argc) {
+                    outputExtension = argv[++i];
+                    if (outputExtension != "png" && outputExtension != "jpg") {
+                        std::cerr << "Error: Unsupported extension '" << outputExtension << "'. Use 'png' or 'jpg'.\n";
+                        return 1;
+                    }
+                } else {
+                    std::cerr << "Error: --extension requires a value\n";
+                    return 1;
+                }
+            }
+        }
+
+        // Second pass: find output file
+        for (int i = 3; i < argc; ++i) {
+            std::string arg = argv[i];
+            if (arg[0] != '-' && !hasOutputFile) {
+                outputFile = arg;
+                hasOutputFile = true;
+            }
+        }
+
+        if (outputFile.empty()) {
+            std::cerr << "Error: Output file not specified.\n";
+            return 1;
+        }
+
+        // Ensure output file has the correct extension
+        if (outputFile.find_last_of('.') == std::string::npos) {
+            outputFile += "." + outputExtension;
+        } else {
+            outputFile = outputFile.substr(0, outputFile.find_last_of('.')) + "." + outputExtension;
+        }
 
         int firstIndex = -1, lastIndex = -1;
         std::string projectionType;
@@ -403,4 +482,4 @@ int main(int argc, char* argv[]) {
     }
     
     return 0;
-}  
+}
