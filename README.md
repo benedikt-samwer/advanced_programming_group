@@ -54,8 +54,8 @@ Provides a class to represent and manipulate a 2D image in memory.
 First, clone the repository:
 
 ```bash
-git clone XXX
-cd APImageFilters
+git clone https://github.com/ese-ada-lovelace-2024/advanced-programming-group-vincenty.git
+cd advanced-programming-group-vincenty
 ```
 
 Install cmake and a C++ compiler if you don't already have them. On MacOS, you can install them with Homebrew:
@@ -90,8 +90,8 @@ If you don't already have them installed on Windows (not WSL), you will need to 
 First, in Windows Powershell, clone the repository:
 
 ```pwsh
-git clone XXX
-cd APImageFilters
+git clone https://github.com/ese-ada-lovelace-2024/advanced-programming-group-vincenty.git
+cd advanced-programming-group-vincenty
 ```
 
 Then, create a build directory and run cmake:
