@@ -18,7 +18,7 @@ static void testMedianBlur3D()
 {
     Volume vol;
     // Adjust the path/filenames to your actual data
-    bool ok = vol.loadFromDirectory("Scans/TestVolume", /*firstIndex*/ 0, /*lastIndex*/ 1, ".png");
+    bool ok = vol.loadFromDirectory("../../Scans/TestVolume", 0, 1, ".png");
     TEST_ASSERT(ok);  
 
     // CHANGES HERE: Suppose your slices are actually 32×32 with 1 channel, and there are 2 slices total.
@@ -40,7 +40,7 @@ static void testMedianBlur3D()
 static void testGaussianBlur3D()
 {
     Volume vol;
-    bool ok = vol.loadFromDirectory("Scans/TestVolume", 0, 1, ".png");
+    bool ok = vol.loadFromDirectory("../../Scans/TestVolume", 0, 1, ".png");
     TEST_ASSERT(ok);
 
     // CHANGES HERE: Same dimension assumptions as above
