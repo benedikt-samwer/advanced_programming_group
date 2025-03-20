@@ -187,6 +187,19 @@ Image Projection::averageIntensityProjection(const std::vector<unsigned char>& d
     return aipImage;
 }
 
+/**
+ * @brief Generates an Average Median Intensity Projection (AMIP) from a 3D volume.
+ *
+ * The AMIP computes the median intensity value along the Z-axis for each (X, Y) pixel.
+ * It provides a robust representation of the volumetric data, less sensitive to outliers.
+ *
+ * @param data The 3D image data stored as a linear vector.
+ * @param width The width of the volume.
+ * @param height The height of the volume.
+ * @param depth The depth of the volume.
+ * @param channels The number of channels per pixel.
+ * @return Image A 2D image representing the AMIP projection.
+ */
 Image Projection::averageMedianIntensityProjection(const std::vector<unsigned char>& data, int width, int height, int depth, int channels) {
     std::vector<unsigned char> amipData(width * height * channels, 0);
 
