@@ -33,7 +33,12 @@
 
 # Build directory
 build/
+latex/
 
 # Scans directories (and their contents)
 Scans/fracture/
 Scans/confuciusornis/
+
+
+# Ignore the main.cpp source file
+# src/main.cpp
