@@ -66,27 +66,23 @@ int main(int argc, char* argv[]) {
             }
             else if (arg == "-b" || arg == "--brightness") {
                 doBrightness = true;
-                // 检查下一个参数是否存在且不以 '-' 开头
-                if (i + 1 < argc - 1 && argv[i + 1][0] != '-') {
+                if (i + 1 < argc - 1) {
                     try {
                         int temp = std::stoi(argv[i + 1]);
-                        // 如果用户输入的值超出[-255, 255]范围，则设置为 -999 触发自动调整
-                        if (temp < -255 || temp > 255) {
-                            brightnessValue = -999;
-                        } else {
-                            brightnessValue = temp;
-                        }
+                        // If the value is outside the [-255, 255] range, trigger auto-adjust.
+                        brightnessValue = (temp < -255 || temp > 255) ? -999 : temp;
+                        i++; // Consume the brightness parameter
                     } catch (const std::exception& e) {
-                        // 如果转换失败，则设置为 -999
+                        // If conversion fails, trigger auto-adjust.
                         brightnessValue = -999;
                     }
-                    i++; // 跳过这个数值参数
                 } else {
-                    // 如果 -b 后面没有跟数值，则自动调整
+                    // If no parameter provided, auto-adjust.
                     brightnessValue = -999;
                 }
             }
             
+
             else if (arg == "-h" || arg == "--histogram") {
                 doHistogram = true;
                 // Check if next argument is a valid color space
