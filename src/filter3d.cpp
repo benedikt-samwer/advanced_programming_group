@@ -1,3 +1,17 @@
+/**
+ * @file filter3d.cpp
+ * @brief Implementation of 3D filtering operations for volumetric data.
+ *
+ * This file contains the implementation of 3D filtering functions, including:
+ * - Median Blur: Applies a median filter to smooth out noise.
+ * - Gaussian Blur: Applies a Gaussian filter to smooth the volume while preserving edges.
+ *
+ * The filtered volume slices are saved as 2D images in the specified output directory.
+ *
+ * @author [Your Name]
+ * @date [YYYY-MM-DD]
+ */
+
 #include "filter3d.h"
 #include "stb_image_write.h"
 #include <vector>
@@ -13,6 +27,17 @@ inline int getVoxelIndex(int x, int y, int z, int width, int height, int channel
 }
 
 // Apply Median Blur
+/**
+ * @brief Applies a median blur filter to a 3D volume.
+ *
+ * This function performs a median blur on a 3D volume dataset using a given kernel size.
+ * The median blur is applied independently to each voxel by replacing it with the median
+ * of its surrounding neighborhood. The processed slices are saved as images in the specified output directory.
+ *
+ * @param volume The 3D volume dataset to be filtered.
+ * @param kernelSize The size of the kernel (must be an odd number).
+ * @param outputDirectory The directory where the processed 2D slices will be saved as PNG files.
+ */
 void Filter3D::applyMedianBlur(Volume& volume, int kernelSize, const std::string& outputDirectory) {
     int width = volume.getWidth();
     int height = volume.getHeight();
@@ -72,6 +97,18 @@ void Filter3D::applyMedianBlur(Volume& volume, int kernelSize, const std::string
 }
 
 // Apply Gaussian Blur
+/**
+ * @brief Applies a Gaussian blur filter to a 3D volume.
+ *
+ * This function performs a Gaussian blur on a 3D volume dataset using a given kernel size
+ * and standard deviation (sigma). The Gaussian blur is applied by convolving the voxel
+ * intensities with a 3D Gaussian kernel. The processed slices are saved as images in the specified output directory.
+ *
+ * @param volume The 3D volume dataset to be filtered.
+ * @param kernelSize The size of the Gaussian kernel (must be an odd number).
+ * @param sigma The standard deviation of the Gaussian distribution.
+ * @param outputDirectory The directory where the processed 2D slices will be saved as PNG files.
+ */
 void Filter3D::applyGaussianBlur(Volume& volume, int kernelSize, double sigma, const std::string& outputDirectory) {
     int width = volume.getWidth();
     int height = volume.getHeight();

@@ -1,3 +1,19 @@
+/**
+ * @file volume.cpp
+ * @brief Implementation of the Volume class for handling 3D volumetric data.
+ *
+ * This file implements the `Volume` class, which allows loading volumetric data
+ * from image sequences, extracting 2D slices, and updating the volume data.
+ *
+ * The class supports:
+ * - Loading image slices from a directory and assembling them into a 3D volume.
+ * - Extracting **XZ** and **YZ** slices from the volume.
+ * - Updating the volume data with a new dataset.
+ *
+ * @author [Your Name]
+ * @date [YYYY-MM-DD]
+ */
+
 #include "volume.h"
 #include "stb_image.h"
 #include <iostream>
@@ -8,6 +24,19 @@
 
 namespace fs = std::filesystem;
 
+/**
+ * @brief Loads a 3D volume from a sequence of 2D images in a directory.
+ *
+ * This function reads images from a specified directory, sorts them, and assembles
+ * them into a 3D volume. It supports filtering images by prefix and selecting a range
+ * using `firstIndex` and `lastIndex`.
+ *
+ * @param inputPath The directory containing image slices.
+ * @param firstIndex The first image index to load.
+ * @param lastIndex The last image index to load.
+ * @param extension The file extension of the images (e.g., ".png").
+ * @return `true` if the volume was successfully loaded, `false` otherwise.
+ */
 bool Volume::loadFromDirectory(const std::string& inputPath, int firstIndex, int lastIndex, const std::string& extension) {
     fs::path path(inputPath);
     std::string directory;
@@ -102,14 +131,40 @@ bool Volume::loadFromDirectory(const std::string& inputPath, int firstIndex, int
     return true;
 }
 
+/**
+ * @brief Extracts a 2D XZ slice from the 3D volume at a specified Y-coordinate.
+ *
+ * This function extracts a slice along the **XZ plane** (depth vs. width) at a given
+ * Y-coordinate and returns it as a 2D `Image` object.
+ *
+ * @param y The Y-coordinate at which to extract the slice.
+ * @return Image A 2D slice of the volume along the XZ plane.
+ */
 Image Volume::sliceXZ(int y) const {
     return Slice::xzSlice(data, width, height, depth, channels, y);
 }
 
+/**
+ * @brief Extracts a 2D YZ slice from the 3D volume at a specified X-coordinate.
+ *
+ * This function extracts a slice along the **YZ plane** (depth vs. height) at a given
+ * X-coordinate and returns it as a 2D `Image` object.
+ *
+ * @param x The X-coordinate at which to extract the slice.
+ * @return Image A 2D slice of the volume along the YZ plane.
+ */
 Image Volume::sliceYZ(int x) const {
     return Slice::yzSlice(data, width, height, depth, channels, x);
 }
 
+/**
+ * @brief Updates the volume's data with a new dataset.
+ *
+ * This function replaces the existing volume data with new data. It ensures that
+ * the new dataset matches the expected size based on the volume's dimensions.
+ *
+ * @param newData The new volume data to be set.
+ */
 void Volume::setData(const std::vector<unsigned char>& newData) {
     size_t expectedSize = static_cast<size_t>(width * height * depth * channels);
     if (newData.size() != expectedSize) {
