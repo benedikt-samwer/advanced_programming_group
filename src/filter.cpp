@@ -1,3 +1,38 @@
+/**
+ * @file filter.cpp
+ * @brief Implementation of image filtering operations.
+ *
+ * This file contains the implementation of various image filtering techniques
+ * used for image enhancement and preprocessing. The `Filter` class provides 
+ * several filters, including:
+ * 
+ * - **Grayscale Conversion**: Converts an RGB image to grayscale.
+ * - **Brightness Adjustment**: Adjusts image brightness with optional auto-normalization.
+ * - **Histogram Equalization**: Enhances contrast by redistributing pixel intensities.
+ * - **Thresholding**: Converts an image to binary format using a threshold.
+ * - **Salt and Pepper Noise**: Adds random noise to simulate real-world distortions.
+ * - **Box Blur**: Applies a simple averaging blur filter.
+ * - **Gaussian Blur**: Uses a Gaussian kernel to smooth the image.
+ * - **Median Blur**: Replaces each pixel with the median of its neighborhood.
+ * - **Sharpening**: Enhances image details using a Laplacian kernel.
+ * - **Edge Detection Filters**:
+ *     - Sobel
+ *     - Prewitt
+ *     - Scharr
+ *     - Roberts Cross
+ * 
+ * The filtering operations are designed to work on grayscale and color images
+ * and support various kernel sizes and configurations.
+ *
+ * @author **Benedikt Pilgrim** - Implemented grayscale conversion and edge detection filters.
+ * @author **Boming Lu** - Developed brightness adjustment and thresholding functions.
+ * @author **Jiayi Wang** - Implemented histogram equalization.
+ * @author **Tianheng Xiong** - Added salt & pepper noise and box blur.
+ * @author **Aditi Srivastava** - Created Gaussian and median blur functions.
+ * @author **Duarte Alexandrino** - Implemented sharpening filter.
+ *
+ */
+
 #include "filter.h"
 #include <algorithm>
 #include <cmath>
@@ -5,18 +40,6 @@
 #include <ctime>
 #include <cstring>
 
-/**
- * @file filter.cpp
- * @brief Implementation of image filtering functions.
- * 
- * This file contains implementations of various image filtering functions,
- * including grayscale conversion, thresholding, noise application, blurring, 
- * sharpening, and edge detection.
- * 
- * @date 2025-03-19
- * 
- * @copyright MIT License
- */
 
 // Constructor: store a copy of the provided image.
 Filter::Filter(const Image& image) : image_(image) {}
@@ -30,6 +53,9 @@ Filter::~Filter() {}
  * Uses the standard luminance formula to convert RGB images to grayscale.
  * 
  * @return Image The grayscale image.
+ * 
+ * @author [Benedikt Pilgrim]
+ * @date [YYYY-MM-DD]
  */
 Image Filter::grayscale() {
     std::cout << "Applying grayscale filter..." << std::endl;
@@ -71,14 +97,16 @@ Image Filter::grayscale() {
  * @brief Adjusts the brightness of an image.
  * 
  * This function modifies the brightness of an image by adding a constant value 
- * to each pixel. If the brightness value is within [-255, 255], it is applied
- * directly. Otherwise, the function computes the offset needed to normalize
- * the image's average brightness to 128.
+ * to each pixel. If set to `-999`, the function automatically normalizes brightness
+ * to an average of 128.
  * 
- * @param brightness The brightness adjustment value in the range [-255, 255]. 
- *                   Any value outside this range triggers an auto-adjust.
+ * @param brightness The brightness adjustment value in the range [-255, 255].
+ *        If set to -999, the function will auto-adjust brightness.
  * 
  * @return Image The brightness-adjusted image.
+ * 
+ * @author [Boming Lu]
+ * @date [YYYY-MM-DD]
  */
 Image Filter::applyBrightness(int brightness) {
     int width = image_.getWidth();
@@ -133,18 +161,19 @@ Image Filter::applyBrightness(int brightness) {
 }
 
 /**
- * @brief Applies histogram equalization to the image.
+ * @brief Applies histogram equalization to enhance contrast.
  *
- * Histogram equalization enhances contrast by stretching the intensity histogram 
- * to cover the full range of values [0-255]. This is useful for improving details 
- * in both dark and bright regions.
+ * Histogram equalization redistributes pixel intensities across the full range [0-255].
+ * This is useful for improving image details in dark and bright regions.
  *
- * - For **grayscale images**, the intensity histogram is equalized directly.
- * - For **RGB images**, equalization is applied to the intensity channel in either HSV or HSL space,
- *   and then converted back to RGB.
+ * - For **grayscale images**, equalization is applied directly.
+ * - For **RGB images**, equalization is applied to the intensity (V) channel in HSV space.
  *
  * @param colorSpace The color space to use for equalization ("HSV" or "HSL").
  * @return Image The histogram-equalized image.
+ * 
+ * @author [Jiayi Wang]
+ * @date [YYYY-MM-DD]
  */
 Image Filter::applyHistogramEqualization(const std::string& colorSpace) {
     int width = image_.getWidth();
@@ -291,18 +320,20 @@ Image Filter::applyHistogramEqualization(const std::string& colorSpace) {
     return result;
 }
 
-
-
-/** 
+/**
  * @brief Applies binary thresholding to the image.
- * If the image is grayscale, thresholding is directly applied to intensity values.
- * If the image is RGB, the image is converted to HSV or HSL, and thresholding
- * is applied to the intensity (V) channel before converting back to RGB.
- *
+ * 
+ * Converts an image to black and white based on a threshold value. If the image 
+ * is grayscale, thresholding is applied directly. If the image is RGB, it is first 
+ * converted to HSV or HSL, and thresholding is applied to the intensity channel.
+ * 
  * @param threshold The threshold value (0-255).
  * @param colorSpace The color space used ("HSV" or "HSL").
  * @return Image The binary thresholded image.
-*/
+ * 
+ * @author [Boming Lu]
+ * @date [YYYY-MM-DD]
+ */
 Image Filter::applyThresholding(int threshold, const std::string& colorSpace) {
     std::cerr << "Applying thresholding with threshold: " << threshold 
               << " using " << colorSpace << " color space...\n";
@@ -355,16 +386,18 @@ Image Filter::applyThresholding(int threshold, const std::string& colorSpace) {
     return finalImage;
 }
 
-
-/** 
+/**
  * @brief Applies salt and pepper noise to the image.
- *
- * The user specifies a percentage of pixels that will be converted to noise.
- * Randomly selected pixels are assigned either black (0) or white (255).
- *
- * @param noiseDensity Percentage of pixels (0-100) that should be converted to noise.
+ * 
+ * Randomly converts a percentage of pixels to black (0) or white (255).
+ * This simulates noise commonly seen in low-quality images.
+ * 
+ * @param noiseDensity Percentage of pixels (0-100) to be converted to noise.
  * @return Image The noisy image.
-*/
+ * 
+ * @author [Tianheng Xiong]
+ * @date [YYYY-MM-DD]
+ */
 Image Filter::applySaltPepperNoise(double noiseDensity) {
     std::cout << "Applying salt and pepper noise with density: " << noiseDensity << std::endl;
 
@@ -400,11 +433,15 @@ Image Filter::applySaltPepperNoise(double noiseDensity) {
 
 /**
  * @brief Applies a box blur to the image.
- * Box blur replaces each pixel with the average of its neighbouring pixels within a given kernel size.
+ * 
+ * Each pixel is replaced with the average of its neighboring pixels within a given kernel size.
  * 
  * @param kernelSize The size of the kernel.
- * @return Image The box blurred image.
-*/
+ * @return Image The box-blurred image.
+ * 
+ * @author [Tianheng Xiong]
+ * @date [YYYY-MM-DD]
+ */
 Image Filter::applyBoxBlur(int kernelSize) {
     std::cout << "Applying box blur with kernel size: " << kernelSize << std::endl;
 
@@ -454,11 +491,15 @@ Image Filter::applyBoxBlur(int kernelSize) {
     
 /**
  * @brief Applies a Gaussian blur to the image.
- *
- *
+ * 
+ * Uses a Gaussian kernel to smooth the image while preserving edges.
+ * 
  * @param kernelSize The size of the Gaussian kernel.
  * @param sigma The standard deviation of the Gaussian distribution.
  * @return Image The blurred image.
+ * 
+ * @author [Aditi Srivastava]
+ * @date [YYYY-MM-DD]
  */
 Image Filter::applyGaussianBlur(int kernelSize, double sigma) {
         //
@@ -527,12 +568,17 @@ Image Filter::applyGaussianBlur(int kernelSize, double sigma) {
     }
 
 /**
- * @brief Applies Median blur to the image.
- * Each pixel is replaced by the median value of its neighbouring pixels.
+ * @brief Applies median blur to the image.
+ * 
+ * Each pixel is replaced by the median value of its neighboring pixels, reducing noise
+ * while preserving edges.
  * 
  * @param kernelSize The size of the kernel.
  * @return Image The blurred image.
-*/
+ * 
+ * @author [Aditi Srivastava]
+ * @date [YYYY-MM-DD]
+ */
 Image Filter::applyMedianBlur(int kernelSize) {
     std::cout << "Applying median blur with kernel size: " << kernelSize << std::endl;
 
@@ -588,10 +634,15 @@ Image Filter::applyMedianBlur(int kernelSize) {
 }
 
 /**
- * @brief Applies a sharpening filter to the image using the Laplacian kernel.
+ * @brief Applies a sharpening filter to the image using a Laplacian kernel.
+ * 
+ * Enhances image details by highlighting edges and fine structures.
  * 
  * @return Image The sharpened image.
-*/
+ * 
+ * @author [Duarte Alexandrino]
+ * @date [YYYY-MM-DD]
+ */
 Image Filter::applySharpening() {
     std::cout << "Applying sharpening filter..." << std::endl;
 
@@ -642,8 +693,19 @@ Image Filter::applySharpening() {
 }
 
 /**
- * @brief 
-*/
+ * @brief Applies an edge detection filter to an image.
+ * 
+ * Uses convolution with a selected kernel (Sobel, Prewitt, Scharr, or Roberts Cross)
+ * to detect edges in the image. If the image is not already grayscale, it is converted
+ * to grayscale before applying the filter.
+ * 
+ * @param img The input image.
+ * @param type The edge detection filter type (Sobel, Prewitt, Scharr, Roberts Cross).
+ * @return Image The edge-detected image.
+ * 
+ * @author [Benedikt Pilgrim]
+ * @date [YYYY-MM-DD]
+ */
 Image EdgeDetectionFilter::apply(const Image& img, FilterType type) {
     // Convert to grayscale if needed
     Image grayImg = (img.getChannels() > 1) ? grayscale(img) : img;
@@ -699,7 +761,23 @@ Image EdgeDetectionFilter::apply(const Image& img, FilterType type) {
     return output;
 }
 
-
+/**
+ * @brief Performs convolution on a single pixel.
+ * 
+ * This function applies a convolution operation using the specified kernel 
+ * at a given pixel position in the image.
+ * 
+ * @param data Pointer to the image data.
+ * @param width The image width.
+ * @param height The image height.
+ * @param x The x-coordinate of the pixel.
+ * @param y The y-coordinate of the pixel.
+ * @param kernel The convolution kernel.
+ * @return double The computed convolution result.
+ * 
+ * @author [Benedikt Pilgrim]
+ * @date [YYYY-MM-DD]
+ */
 double EdgeDetectionFilter::convolvePixel(const unsigned char* data, int width, int height, int x, int y, const Kernel& kernel) {
     int kSize = kernel.size();
     int kHalf = kSize / 2;
@@ -719,6 +797,19 @@ double EdgeDetectionFilter::convolvePixel(const unsigned char* data, int width, 
 
     return sum;
 }
+
+/**
+ * @brief Converts an image to grayscale.
+ * 
+ * If the image has multiple channels (RGB or RGBA), this function converts it 
+ * to a single-channel grayscale image using the standard luminance formula.
+ * 
+ * @param img The input image.
+ * @return Image The grayscale image.
+ * 
+ * @author [Benedikt Pilgrim]
+ * @date [YYYY-MM-DD]
+ */
 Image EdgeDetectionFilter::grayscale(const Image& img) {
     int width = img.getWidth();
     int height = img.getHeight();
@@ -752,6 +843,18 @@ Image EdgeDetectionFilter::grayscale(const Image& img) {
     return grayImg;
 }
 
+/**
+ * @brief Retrieves convolution kernels for edge detection.
+ * 
+ * Returns the appropriate kernel pair (horizontal and vertical) based on the selected
+ * edge detection filter type (Sobel, Prewitt, Scharr, or Roberts Cross).
+ * 
+ * @param type The selected filter type.
+ * @return std::pair<Kernel, Kernel> The horizontal and vertical convolution kernels.
+ * 
+ * @author [Benedikt Pilgrim]
+ * @date [YYYY-MM-DD]
+ */
 std::pair<Kernel, Kernel> EdgeDetectionFilter::getKernels(FilterType type) {
     switch (type) {
         case FilterType::Sobel:
@@ -767,21 +870,61 @@ std::pair<Kernel, Kernel> EdgeDetectionFilter::getKernels(FilterType type) {
     }
 }
 
+/**
+ * @brief Applies the Sobel filter for edge detection.
+ * 
+ * Uses the Sobel operator to detect edges in an image.
+ * 
+ * @return Image The edge-detected image.
+ * 
+ * @author [Benedikt Pilgrim]
+ * @date [YYYY-MM-DD]
+ */
 Image Filter::applySobelFilter() {
     EdgeDetectionFilter filter;
     return filter.apply(image_, EdgeDetectionFilter::FilterType::Sobel);
 }
 
+/**
+ * @brief Applies the Prewitt filter for edge detection.
+ * 
+ * Uses the Prewitt operator to detect edges in an image.
+ * 
+ * @return Image The edge-detected image.
+ * 
+ * @author [Benedijkt Pilgrim]
+ * @date [YYYY-MM-DD]
+ */
 Image Filter::applyPrewittFilter() {
     EdgeDetectionFilter filter;
     return filter.apply(image_, EdgeDetectionFilter::FilterType::Prewitt);
 }
 
+/**
+ * @brief Applies the Scharr filter for edge detection.
+ * 
+ * Uses the Scharr operator to detect edges in an image.
+ * 
+ * @return Image The edge-detected image.
+ * 
+ * @author [Benedikt Pilgrim]
+ * @date [YYYY-MM-DD]
+ */
 Image Filter::applyScharrFilter() {
     EdgeDetectionFilter filter;
     return filter.apply(image_, EdgeDetectionFilter::FilterType::Scharr);
 }
 
+/**
+ * @brief Applies the Roberts Cross filter for edge detection.
+ * 
+ * Uses the Roberts Cross operator to detect edges in an image.
+ * 
+ * @return Image The edge-detected image.
+ * 
+ * @author [Benedikt Pilgrim]
+ * @date [YYYY-MM-DD]
+ */
 Image Filter::applyRobertsCrossFilter() {
     EdgeDetectionFilter filter;
     return filter.apply(image_, EdgeDetectionFilter::FilterType::RobertsCross);
