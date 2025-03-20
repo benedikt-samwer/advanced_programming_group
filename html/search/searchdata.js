@@ -1,18 +1,21 @@
 var indexSectionsWithContent =
 {
   0: "12345abcefghilmoprstuvw",
-  1: "acfgilopv"
+  1: "cr",
+  2: "acfgilopv"
 };
 
 var indexSectionNames =
 {
   0: "all",
-  1: "pages"
+  1: "files",
+  2: "pages"
 };
 
 var indexSectionLabels =
 {
   0: "All",
-  1: "Pages"
+  1: "Files",
+  2: "Pages"
 };
 
