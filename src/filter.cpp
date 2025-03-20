@@ -98,7 +98,7 @@ Image Filter::applyBrightness(int brightness) {
     std::memcpy(newData, oldData, size);
 
     if (brightness == -999) {
-        // 自动调整：计算当前图像平均亮度，并计算出使平均值为128的偏移量
+        // automatically adjust: calculate the average now
         long long sum = 0;
         for (int i = 0; i < size; ++i) {
             sum += newData[i];
@@ -111,7 +111,7 @@ Image Filter::applyBrightness(int brightness) {
             newData[i] = static_cast<unsigned char>(std::clamp(newValue, 0, 255));
         }
     }
-    // 如果不是自动调整，则检查是否在有效范围内
+    // if not automatically adjustment, check if it's in the range
     else if (brightness < -255 || brightness > 255) {
         std::cerr << "Error: Brightness value " << brightness << " is out of range [-255, 255]. Returning original image.\n";
         Image result(newData, width, height, channels);
@@ -119,14 +119,14 @@ Image Filter::applyBrightness(int brightness) {
         return image_;
     }
     else {
-        // 应用用户定义的亮度调整
+        // directly apply on the pixel
         for (int i = 0; i < size; ++i) {
             int newValue = newData[i] + brightness;
             newData[i] = static_cast<unsigned char>(std::clamp(newValue, 0, 255));
         }
     }
 
-    // 创建并返回新的图像
+    // return a new value
     Image result(newData, width, height, channels);
     delete[] newData;
     return result;
