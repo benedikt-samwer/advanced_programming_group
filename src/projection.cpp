@@ -1,8 +1,34 @@
+/**
+ * @file projection.cpp
+ * @brief Implementation of projection methods for 3D volumetric data.
+ *
+ * This file contains functions for various projection techniques that generate
+ * 2D images from 3D volumetric datasets:
+ * - **Maximum Intensity Projection (MIP)**: Retains the maximum intensity for each pixel.
+ * - **Minimum Intensity Projection (MinIP)**: Retains the minimum intensity for each pixel.
+ * - **Average Intensity Projection (AIP)**: Computes the mean intensity across depth slices.
+ * - **Median Intensity Projection (MedIP)**: Computes the median intensity for each pixel.
+ *
+ * These methods are commonly used in medical imaging and volume rendering.
+ *
+ * @author [Your Name]
+ * @date [YYYY-MM-DD]
+ */
+
+
 #include "projection.h"
 #include <algorithm>
 #include <vector>
 #include <numeric>
 
+/**
+ * @brief Sorts a vector of intensities using Bubble Sort.
+ *
+ * This function performs an in-place Bubble Sort to arrange intensity values in ascending order.
+ * It is used internally for calculating the median intensity projection.
+ *
+ * @param intensities A reference to the vector of intensity values to be sorted.
+ */
 void Projection::bubbleSort(std::vector<unsigned char>& intensities) {
     bool swapped;
     for (size_t i = 0; i < intensities.size() - 1; ++i) {
@@ -19,6 +45,14 @@ void Projection::bubbleSort(std::vector<unsigned char>& intensities) {
     }
 }
 
+/**
+ * @brief Computes the median value from a vector of intensity values.
+ *
+ * The function first sorts the intensity values and then returns the median.
+ *
+ * @param intensities A reference to the vector of intensity values.
+ * @return The median intensity value.
+ */
 unsigned char Projection::calculateMedian(std::vector<unsigned char>& intensities) {
     bubbleSort(intensities);
     int mid = intensities.size() / 2;
@@ -29,6 +63,19 @@ unsigned char Projection::calculateMedian(std::vector<unsigned char>& intensitie
     }
 }
 
+/**
+ * @brief Generates a Maximum Intensity Projection (MIP) from a 3D volume.
+ *
+ * The MIP retains the highest intensity value along the Z-axis for each (X, Y) pixel.
+ * It is useful for highlighting the most prominent structures in volumetric data.
+ *
+ * @param data The 3D image data stored as a linear vector.
+ * @param width The width of the volume.
+ * @param height The height of the volume.
+ * @param depth The depth of the volume.
+ * @param channels The number of channels per pixel.
+ * @return Image A 2D image representing the MIP projection.
+ */
 Image Projection::maximumIntensityProjection(const std::vector<unsigned char>& data, int width, int height, int depth, int channels) {
     // Pre-allocating result buffer and initialize with zeros
     std::vector<unsigned char> mipData(width * height * channels, 0);
@@ -56,6 +103,19 @@ Image Projection::maximumIntensityProjection(const std::vector<unsigned char>& d
     return Image(mipData.data(), width, height, channels);
 }
 
+/**
+ * @brief Generates a Minimum Intensity Projection (MinIP) from a 3D volume.
+ *
+ * The MinIP retains the lowest intensity value along the Z-axis for each (X, Y) pixel.
+ * It is useful for emphasizing low-intensity structures in volumetric data.
+ *
+ * @param data The 3D image data stored as a linear vector.
+ * @param width The width of the volume.
+ * @param height The height of the volume.
+ * @param depth The depth of the volume.
+ * @param channels The number of channels per pixel.
+ * @return Image A 2D image representing the MinIP projection.
+ */
 Image Projection::minimumIntensityProjection(const std::vector<unsigned char>& data, int width, int height, int depth, int channels) {
     // Pre-allocate result buffer and initialize with max values
     std::vector<unsigned char> minipData(width * height * channels, 255);
@@ -85,6 +145,19 @@ Image Projection::minimumIntensityProjection(const std::vector<unsigned char>& d
     return Image(minipData.data(), width, height, channels);
 }
 
+/**
+ * @brief Generates an Average Intensity Projection (AIP) from a 3D volume.
+ *
+ * The AIP computes the mean intensity value along the Z-axis for each (X, Y) pixel.
+ * It provides a smooth representation of the volumetric data.
+ *
+ * @param data The 3D image data stored as a linear vector.
+ * @param width The width of the volume.
+ * @param height The height of the volume.
+ * @param depth The depth of the volume.
+ * @param channels The number of channels per pixel.
+ * @return Image A 2D image representing the AIP projection.
+ */
 Image Projection::averageIntensityProjection(const std::vector<unsigned char>& data, int width, int height, int depth, int channels) {
     std::vector<unsigned char> aipData(width * height * channels, 0);
 

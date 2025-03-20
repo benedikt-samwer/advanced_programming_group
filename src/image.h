@@ -1,9 +1,34 @@
+/**
+ * @file image.h
+ * @brief Definition of the Image class for handling image data and color conversions.
+ *
+ * This file declares the Image class, which provides functionalities for:
+ * - Managing image data (allocation, copying, and destruction).
+ * - Retrieving image properties (width, height, channels).
+ * - Performing RGB-to-HSV and HSV-to-RGB color conversions.
+ * - Performing RGB-to-HSL and HSL-to-RGB color conversions.
+ * - Converting images between RGB, HSV, and HSL color spaces.
+ *
+ * This class supports image manipulation and transformation commonly used in
+ * image processing applications.
+ *
+ * @author [Your Name]
+ * @date [YYYY-MM-DD]
+ */
+
 #ifndef IMAGE_H
 #define IMAGE_H
 
 #include <iostream>
 #include <vector>
 
+/**
+ * @class Image
+ * @brief A class for handling and manipulating image data.
+ *
+ * The Image class provides methods for storing, copying, and transforming image data.
+ * It supports color space conversions between RGB, HSV, and HSL.
+ */
 class Image {
 public:
     // Constructors and Destructor

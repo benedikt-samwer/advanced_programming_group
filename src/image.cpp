@@ -1,9 +1,37 @@
+/**
+ * @file image.cpp
+ * @brief Implementation of the Image class for handling image data and color conversions.
+ *
+ * This file contains the implementation of the Image class, which provides:
+ * - Image data management (copy, assignment, destruction).
+ * - Getters for image properties (width, height, channels).
+ * - RGB-to-HSV and HSV-to-RGB color conversions.
+ * - RGB-to-HSL and HSL-to-RGB color conversions.
+ * - Conversion functions to and from HSV and HSL color spaces.
+ *
+ * The class is designed to handle images efficiently while supporting various
+ * transformations required in image processing.
+ *
+ * @author [Your Name]
+ * @date [YYYY-MM-DD]
+ */
+
 #include "image.h"
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 
-// Constructor
+/**
+ * @brief Constructs an Image object by copying the provided image data.
+ *
+ * Allocates memory and stores a copy of the image data, including width, height, 
+ * and the number of channels.
+ *
+ * @param data Pointer to the raw image data.
+ * @param width The width of the image.
+ * @param height The height of the image.
+ * @param channels The number of color channels in the image.
+ */
 Image::Image(unsigned char* data, int width, int height, int channels)
     : width_(width), height_(height), channels_(channels) {
     int size = width * height * channels;
@@ -11,7 +39,13 @@ Image::Image(unsigned char* data, int width, int height, int channels)
     std::memcpy(data_, data, size);
 }
 
-// Copy Constructor
+/**
+ * @brief Copy constructor for Image.
+ *
+ * Creates a deep copy of the given Image object, including its pixel data.
+ *
+ * @param other The Image object to copy from.
+ */
 Image::Image(const Image& other)
     : width_(other.width_), height_(other.height_), channels_(other.channels_) {
     int size = width_ * height_ * channels_;
@@ -19,8 +53,15 @@ Image::Image(const Image& other)
     std::memcpy(data_, other.data_, size);
 }
 
-// Assignment Operator
-Image& Image::operator=(const Image& other) {
+/**
+ * @brief Assignment operator for Image.
+ *
+ * Copies the contents of one Image object to another, ensuring proper memory management.
+ *
+ * @param other The Image object to copy from.
+ * @return Image& Reference to the modified Image object.
+ */
+Image& Image::operator=(const Image& other){
     if (this != &other) {
         delete[] data_;
         width_ = other.width_;
@@ -33,20 +74,53 @@ Image& Image::operator=(const Image& other) {
     return *this;
 }
 
-// Destructor
+/**
+ * @brief Destructor for the Image class.
+ *
+ * Frees the allocated memory used for storing image data.
+ */
 Image::~Image() {
     delete[] data_;
 }
 
 // Getters
+/**
+ * @brief Retrieves the raw image data.
+ * @return Pointer to the image data.
+ */
 unsigned char* Image::getData() const { return data_; }
+
+/**
+ * @brief Retrieves the image width.
+ * @return The width of the image.
+ */
 int Image::getWidth() const { return width_; }
+
+/**
+ * @brief Retrieves the image height.
+ * @return The height of the image.
+ */
 int Image::getHeight() const { return height_; }
+
+/**
+ * @brief Retrieves the number of color channels in the image.
+ * @return The number of channels per pixel.
+ */
 int Image::getChannels() const { return channels_; }
 
-// Convert an RGB triplet to HSV.
-// Input r, g, b are in [0, 255].
-// Output: h in [0,360), s and v in [0,1].
+/**
+ * @brief Converts an RGB color to HSV.
+ *
+ * Converts the given red, green, and blue (RGB) values to the hue, saturation, and 
+ * value (HSV) color model.
+ *
+ * @param r Red component in range [0, 255].
+ * @param g Green component in range [0, 255].
+ * @param b Blue component in range [0, 255].
+ * @param h Reference to store the computed hue in range [0, 360).
+ * @param s Reference to store the computed saturation in range [0, 1].
+ * @param v Reference to store the computed value in range [0, 1].
+ */
 void Image::RGBtoHSV(unsigned char r, unsigned char g, unsigned char b, float &h, float &s, float &v) {
     // Normalize to [0,1]
     float r_norm = r / 255.f;
@@ -80,9 +154,19 @@ void Image::RGBtoHSV(unsigned char r, unsigned char g, unsigned char b, float &h
     }
 }
 
-// Convert an HSV triplet to RGB.
-// Input: h in [0,360), s and v in [0,1].
-// Output r, g, b are in [0,255].
+/**
+ * @brief Converts an HSV color to RGB.
+ *
+ * Converts the given hue, saturation, and value (HSV) color model back to 
+ * red, green, and blue (RGB) values.
+ *
+ * @param h Hue in range [0, 360).
+ * @param s Saturation in range [0, 1].
+ * @param v Value (brightness) in range [0, 1].
+ * @param r Reference to store the computed red component in range [0, 255].
+ * @param g Reference to store the computed green component in range [0, 255].
+ * @param b Reference to store the computed blue component in range [0, 255].
+ */
 void Image::HSVtoRGB(float h, float s, float v, unsigned char &r, unsigned char &g, unsigned char &b) {
     float c = v * s;              // Chroma
     float h_prime = h / 60.f;
@@ -111,6 +195,14 @@ void Image::HSVtoRGB(float h, float s, float v, unsigned char &r, unsigned char 
     b = static_cast<unsigned char>(std::round((b1 + m) * 255));
 }
 
+/**
+ * @brief Converts the entire image to the HSV color space.
+ *
+ * Each pixel's RGB values are transformed into HSV format. 
+ * The hue is scaled to [0, 255] for storage.
+ *
+ * @return A new Image object in HSV color space.
+ */
 Image Image::toHSV() const {
     if (channels_ < 3) {
         std::cerr << "Error: Image does not have enough color channels for HSV conversion!" << std::endl;
@@ -142,7 +234,13 @@ Image Image::toHSV() const {
     return Image(hsvData, width_, height_, channels_);
 }
 
-
+/**
+ * @brief Converts the entire image from HSV to RGB.
+ *
+ * Each pixel's HSV values are transformed back into the RGB format.
+ *
+ * @return A new Image object in RGB color space.
+ */
 Image Image::fromHSV() const {
     if (channels_ < 3) {
         std::cerr << "Error: Image does not have enough color channels for RGB conversion!" << std::endl;
@@ -174,9 +272,19 @@ Image Image::fromHSV() const {
     return Image(rgbData, width_, height_, channels_);
 }
 
-// Convert an RGB triplet to HSL.
-// Input r, g, b are in [0, 255].
-// Output: h in [0,360), s and l in [0,1].
+/**
+ * @brief Converts an RGB color to HSL.
+ *
+ * Converts the given red, green, and blue (RGB) values to the 
+ * hue, saturation, and lightness (HSL) color model.
+ *
+ * @param r Red component in range [0, 255].
+ * @param g Green component in range [0, 255].
+ * @param b Blue component in range [0, 255].
+ * @param h Reference to store the computed hue in range [0, 360).
+ * @param s Reference to store the computed saturation in range [0, 1].
+ * @param l Reference to store the computed lightness in range [0, 1].
+ */
 void Image::RGBtoHSL(unsigned char r, unsigned char g, unsigned char b, float &h, float &s, float &l) {
     // Normalize RGB values to [0,1]
     float r_norm = r / 255.f;
@@ -211,9 +319,19 @@ void Image::RGBtoHSL(unsigned char r, unsigned char g, unsigned char b, float &h
     }
 }
 
-// Convert an HSL triplet to RGB.
-// Input: h in [0,360), s and l in [0,1].
-// Output r, g, b are in [0,255].
+/**
+ * @brief Converts an HSL color to RGB.
+ *
+ * Converts the given hue, saturation, and lightness (HSL) color model back to 
+ * red, green, and blue (RGB) values.
+ *
+ * @param h Hue in range [0, 360).
+ * @param s Saturation in range [0, 1].
+ * @param l Lightness in range [0, 1].
+ * @param r Reference to store the computed red component in range [0, 255].
+ * @param g Reference to store the computed green component in range [0, 255].
+ * @param b Reference to store the computed blue component in range [0, 255].
+ */
 void Image::HSLtoRGB(float h, float s, float l, unsigned char &r, unsigned char &g, unsigned char &b) {
     float c = (1 - fabs(2 * l - 1)) * s; // Chroma
     float h_prime = h / 60.f;
@@ -242,6 +360,14 @@ void Image::HSLtoRGB(float h, float s, float l, unsigned char &r, unsigned char 
     b = static_cast<unsigned char>(std::round((b1 + m) * 255));
 }
 
+/**
+ * @brief Converts the entire image to the HSL color space.
+ *
+ * Each pixel's RGB values are transformed into HSL format. 
+ * The hue is scaled to [0, 255] for storage.
+ *
+ * @return A new Image object in HSL color space.
+ */
 Image Image::toHSL() const {
     if (channels_ < 3) {
         std::cerr << "Error: Image does not have enough color channels for HSL conversion!" << std::endl;
@@ -273,6 +399,13 @@ Image Image::toHSL() const {
     return Image(hslData, width_, height_, channels_);
 }
 
+/**
+ * @brief Converts the entire image from HSL to RGB.
+ *
+ * Each pixel's HSL values are transformed back into the RGB format.
+ *
+ * @return A new Image object in RGB color space.
+ */
 Image Image::fromHSL() const {
     if (channels_ < 3) {
         std::cerr << "Error: Image does not have enough color channels for RGB conversion!" << std::endl;
