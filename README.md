@@ -1,119 +1,124 @@
-# Advanced Programming Image Filters Project: Vicenty Group
+# Advanced Programming Group Project
 
-This project is an advanced C++ application that applies a variety of image filters, projections, and slices to both 2D images and 3D data volumes. Developed as part of our Advanced Programming course, the project showcases object-oriented design, efficient image processing algorithms, and a custom testing framework—all implemented using C++.
+**Imperial College London**
 
-## Classes Overview
+**MSc Applied Computational Science and Engineering (ACSE)**
 
-### 1. `image.h`
-Provides a class to represent and manipulate a 2D image in memory.
+**Module:** Advanced Programming (2024/25)
 
-- **`class Image`**  
-  - Constructors to initialize from raw data or copy from another `Image`.
-  - Manages its own data (`unsigned char*`) and stores width, height, and channel count.
-  - Getter methods provide access to the underlying data and dimensions.
-  - Includes static methods for **RGB ↔ HSV** and **RGB ↔ HSL** color space conversions.
-  - Has `toHSV()`, `fromHSV()`, `toHSL()`, and `fromHSL()` methods for convenient image transformations.
+## Project Overview
 
-### 2. `filter.h`
+This repository contains the solution for the group project assessment of the Advanced Programming module. The goal was to design and implement a high-performance C++ image and volume processing library capable of handling large datasets (such as CT scans) and applying various transformations, filters, and projections.
 
-- **`class EdgeDetectionFilter`**: Supports edge detection using multiple methods (Sobel, Prewitt, Scharr, RobertsCross).
+The project demonstrates the application of modern C++ standards, object-oriented design patterns, memory management, and efficient algorithm implementation for scientific computing tasks. It includes a comprehensive command-line interface (CLI) for interacting with both 2D images and 3D volumetric data.
 
-- **`class Filter`**: Encapsulates an `Image` and provides general 2D image filters and transformations.
-    - **Grayscale** and **Brightness** adjustments
-    - **Histogram Equalization** for contrast enhancement
-    - **Thresholding** (with an optional color space conversion to HSV)
-    - **Noise addition** (Salt & Pepper)
-    - **Blur operations** (Box, Gaussian, Median)
-    - **Sharpening**
-    - **Edge detection** shortcuts (Sobel, Prewitt, Scharr, RobertsCross)
+## Features
 
-### 3. `filter3d.h`
+### 2D Image Processing
 
-- **`class Filter3D`**: Applies blur algorithm sto the 3D `Volume` and saves results to the specified directory.
-    - `applyMedianBlur(Volume& volume, int kernelSize, const std::string& outputDirectory)`
-    - `applyGaussianBlur(Volume& volume, int kernelSize, double sigma, const std::string& outputDirectory)`
+The application supports a wide range of filters and transformations for 2D images, utilizing a flexible filter pipeline:
 
-### 4. `projection.h`
+- **Color Corrections:** Grayscale conversion, brightness adjustment, and histogram equalization (HSV/HSL color spaces).
+- **Noise & Smoothing:** Salt-and-pepper noise generation, Box blur, Gaussian blur (separable kernel optimization), and Median filtering.
+- **Edge Detection:** Implementation of Sobel, Prewitt, Scharr, and Roberts Cross operators.
+- **Sharpening:** Laplacian sharpening.
+- **Thresholding:** Advanced thresholding operations in specific color spaces.
 
-- **`class Projection`**: compute a 2D `Image` by projecting 3D volume data along one axis using different statistical measures (max, min, average, median).
-    - `maximumIntensityProjection(...)`
-    - `minimumIntensityProjection(...)`
-    - `averageIntensityProjection(...)`
-    - `medianIntensityProjection(...)`
+### 3D Volume Processing
 
-### 5. `slice.h`
+A key component of the project is the handling of 3D volumetric data (e.g., medical imaging stacks):
 
-- **`class Slice`**: Facilitates quick slicing through a volume along different axes.
-    - `xzSlice(...)`: Returns an `Image` corresponding to the XZ plane at a specified `y` index.
-    - `yzSlice(...)`: Returns an `Image` corresponding to the YZ plane at a specified `x` index.
+- **Data Loading:** Efficient loading of image sequences to construct 3D volume objects.
+- **3D Filtering:**
+  - **3D Gaussian Blur:** Optimized implementation using separable kernels to reduce computational complexity from $O(n^3)$ to $O(n)$ per voxel.
+  - **3D Median Blur:** Voxel-wise median filtering for noise reduction in 3D space.
+- **Projections:** Dimensionality reduction techniques to visualize 3D data in 2D:
+  - Maximum Intensity Projection (MIP)
+  - Minimum Intensity Projection (MinIP)
+  - Average Intensity Projection (MeanAIP)
+  - Median Intensity Projection (MedianAIP)
+- **Slicing:** Extraction of orthogonal 2D planes (XZ, YZ) from the 3D volume at arbitrary depths.
 
-## Installation instructions
+## Technical Implementation
 
-### MacOS or Linux
+The solution is architected with modularity and extensibility in mind. Key architectural highlights include:
 
-First, clone the repository:
+* **Object-Oriented Design:** Encapsulation of core concepts into classes (`Image`, `Volume`, `Filter`, `Projection`, `Slice`) ensures separation of concerns and clean interfaces.
+* **Memory Management:** Efficient handling of large binary data buffers (especially for 3D volumes) using raw pointers and/or standard containers where appropriate to balance performance and safety.
+* **Algorithm Optimization:**
+  * **Separable Convolution:** The Gaussian blur implementation exploits the separability property of the Gaussian kernel, applying 1D convolutions sequentially along X, Y, (and Z for volumes) axes. This significantly improves performance compared to naive n-dimensional convolution.
+* **Command Pattern:** The CLI parsing logic allows for chaining multiple operations in a single execution (e.g., applying noise, then blurring, then thresholding).
+* **External Libraries:** Minimal dependencies, utilizing `stb_image` for lightweight image I/O, keeping the core processing logic custom-written.
+
+## Installation and Build
+
+The project uses CMake for cross-platform build configuration.
+
+### Prerequisites
+
+- C++17 compliant compiler (GCC, Clang, or MSVC)
+- CMake (3.10 or higher)
+- Git
+
+### Build Steps
+
+1. **Clone the repository:**
+
+   ```bash
+   git clone https://github.com/ese-ada-lovelace-2024/advanced-programming-group-vincenty.git
+   cd advanced-programming-group-vincenty
+   ```
+2. **Configure and Build:**
+
+   ```bash
+   mkdir build && cd build
+   cmake ..
+   cmake --build .
+   ```
+3. **Run Tests:**
+
+   ```bash
+   ctest
+   ```
+
+## Usage
+
+The application is run via the command line with the `./APImageFilters` executable.
+
+### 2D Image Example
+
+Apply a Gaussian blur and then edge detection:
 
 ```bash
-git clone https://github.com/ese-ada-lovelace-2024/advanced-programming-group-vincenty.git
-cd advanced-programming-group-vincenty
+./APImageFilters -i input.png -r Gaussian 5 2.0 --edge Sobel output.png
 ```
 
-Install cmake and a C++ compiler if you don't already have them. On MacOS, you can install them with Homebrew:
+### 3D Volume Example
+
+Load a volume, apply a 3D Median blur, and generate a Maximum Intensity Projection (MIP):
 
 ```bash
-brew install cmake
-brew install gcc
+./APImageFilters -d /path/to/volume/ -r Median 3 -p MIP output_projection.png
 ```
 
-Then, create a build directory and run cmake:
+## Testing
+
+A comprehensive test suite was developed to validate the correctness of filters and volume operations. The project uses `CTest` for automated testing, ensuring regression testing capability during development.
+
+## Documentation
+
+The codebase is documented using Doxygen. To generate the HTML documentation locally:
 
 ```bash
-cmake -S . -B build
+doxygen Doxyfile
 ```
 
-Finally, compile the project:
+Open `html/index.html` in your browser to view the full API documentation.
 
-```bash
-cmake --build build
-```
+## License
 
-Then to test you implementation go to
-cd build
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
 
-and then run
-ctest
+---
 
-### Windows with MSVC
-
-If you don't already have them installed on Windows (not WSL), you will need to install CMake and git. You can download CMake from [here](https://cmake.org/download/) and git from [here](https://git-scm.com/download/win).
-
-First, in Windows Powershell, clone the repository:
-
-```pwsh
-git clone https://github.com/ese-ada-lovelace-2024/advanced-programming-group-vincenty.git
-cd advanced-programming-group-vincenty
-```
-
-Then, create a build directory and run cmake:
-
-```pwsh
-cmake -S . -B build -G "Visual Studio 17 2022"
-```
-
-Replace "Visual Studio 17 2022" with the appropriate version if you are using a different version of Visual Studio.
-
-Open the generated solution file (.sln) in Visual Studio:
-
-```pwsh
-start build\APImageFilters.sln
-```
-
-Finally, compile the project in Visual Studio.
-
-## Usage instructions
-
-The program should be called with command line options. These are explained in the [Command line options](command_line_options.md) file.
-
-## Testing framework
-
-The tests are implemented in a different folder and the executable appear in a in the build folder after it is run.
+*Developed by Group Vincenty*
